@@ -7,7 +7,7 @@ import { AuthHeader } from '@/features/auth/AuthHeader';
 import { useToast } from '@/store/toast-store';
 import { ui } from '@/constants/scheme';
 
-const colors = { burgundy: ui.brand, burgundyDark: ui.brandDark, ink: ui.ink, muted: ui.muted, line: ui.line, white: '#FFFCF7', card: ui.surfaceWarm, field: ui.field, canvas: ui.canvas };
+const colors = { burgundy: ui.brand, burgundyDark: ui.brandDark, ink: ui.ink, muted: ui.muted, line: ui.line, white: '#FFFFFF', card: ui.surfaceWarm, field: ui.field, canvas: ui.canvas };
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -70,7 +70,7 @@ export default function LoginScreen() {
           </View>
           <Text style={styles.signupText}>Pas encore de compte ? L’inscription est gratuite.</Text>
           <Link href={returnTo === 'checkout' ? { pathname: '/register', params: { returnTo } } : '/register'} asChild>
-            <Pressable style={({ pressed }) => [styles.secondaryButton, pressed && styles.secondaryButtonPressed]} accessibilityRole="button">
+            <Pressable style={styles.secondaryButton} accessibilityRole="button">
               <Text style={styles.secondaryButtonText}>Créer mon compte</Text>
               <ArrowRight size={17} color={colors.burgundy} />
             </Pressable>
@@ -86,22 +86,21 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.canvas },
   container: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, justifyContent: 'center' },
   formCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, padding: 20, marginTop: -18, elevation: 5, shadowColor: '#421D24', shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 7 } },
-  formTitle: { color: colors.ink, fontSize: 20, fontWeight: '800' },
+  formTitle: { color: colors.burgundy, fontSize: 22, fontWeight: '800' },
   formSubtitle: { color: colors.muted, fontSize: 12, marginTop: 5, marginBottom: 20 },
   label: { color: colors.ink, fontSize: 12, fontWeight: '700', marginBottom: 7, marginTop: 12 },
   inputWrap: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: ui.field, paddingHorizontal: 13 },
   input: { flex: 1, color: colors.ink, fontSize: 14, paddingVertical: 12 },
   forgotLink: { alignSelf: 'flex-end', marginTop: 10 },
   forgotText: { color: colors.burgundy, fontSize: 12, fontWeight: '800' },
-  primaryButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.burgundy, borderRadius: 13, marginTop: 22, shadowColor: colors.burgundyDark, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  primaryButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.burgundy, borderRadius: 999, marginTop: 22, shadowColor: colors.burgundyDark, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   disabledButton: { opacity: 0.65 },
   primaryButtonText: { color: colors.white, fontSize: 14, fontWeight: '800' },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, marginBottom: 14 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
   dividerText: { color: colors.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
   signupText: { color: colors.muted, fontSize: 12, textAlign: 'center', marginBottom: 10 },
-  secondaryButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: colors.burgundy, borderRadius: 13, backgroundColor: '#FBF2F3' },
-  secondaryButtonPressed: { backgroundColor: '#F5E4E8' },
+  secondaryButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: colors.burgundy, borderRadius: 999, backgroundColor: '#FFFFFF' },
   secondaryButtonText: { color: colors.burgundy, fontSize: 14, fontWeight: '800' },
   footer: { textAlign: 'center', color: colors.muted, fontSize: 10, marginTop: 20 },
 });

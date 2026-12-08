@@ -57,7 +57,7 @@ export function AppSplash() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, alignItems: "center", justifyContent: "center", backgroundColor: "#7F1033", overflow: "hidden" },
+  overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, alignItems: "center", justifyContent: "center", backgroundColor: "#8A1538", overflow: "hidden" },
   ringLarge: { position: "absolute", width: 520, height: 520, borderRadius: 260, borderWidth: 1, borderColor: "rgba(255,245,232,0.12)", top: -170, right: -190 },
   ringSmall: { position: "absolute", width: 300, height: 300, borderRadius: 150, borderWidth: 1, borderColor: "rgba(255,245,232,0.09)", bottom: -90, left: -110 },
   logoShadow: { borderRadius: 30, shadowColor: "#1E0510", shadowOpacity: 0.45, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 14 },

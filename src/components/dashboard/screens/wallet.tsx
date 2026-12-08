@@ -65,7 +65,7 @@ export function SellerOrdersScreen() {
 
 const styles = StyleSheet.create({
   withdrawButton: { alignSelf: 'flex-start', marginTop: 14, borderRadius: 11, backgroundColor: '#FFF5E8', paddingHorizontal: 16, paddingVertical: 10 },
-  withdrawButtonText: { color: '#841438', fontSize: 13, fontWeight: '800' },
+  withdrawButtonText: { color: '#8A1538', fontSize: 13, fontWeight: '800' },
   content: { padding: spacing.md, paddingBottom: 36, gap: spacing.sm },
   header: { marginBottom: spacing.sm },
   title: { color: colors.ink, fontSize: 24, fontWeight: '800' },

@@ -15,40 +15,40 @@ import { pick } from './scheme';
 // Color
 // ---------------------------------------------------------------------------
 
-/** Bordeaux Orion — couleur de marque (même valeur que le site web : #7F1033 / #841438). */
+/** Bordeaux Orion — couleur du logo, dominante (même valeur que le site web : #8A1538). */
 const primaryLight = {
-  50: '#FBF0F3',
-  100: '#F6DEE4',
-  200: '#EBB9C6',
+  50: '#FAF0F3',
+  100: '#F3E1E7',
+  200: '#E9C3D0',
   300: '#D98AA0',
   400: '#B4466A',
-  500: '#841438',
-  600: '#7F1033',
+  500: '#8A1538',
+  600: '#7A1230',
   700: '#68102D',
-  800: '#520C23',
-  900: '#3A0818',
+  800: '#5E0D26',
+  900: '#3A0817',
 } as const;
 
-/** Beige / sable doré — accent chaleureux de la marque (badges, mises en avant). */
+/** Or Orion — seconde couleur de la marque (étiquettes de prix, boutons sur bordeaux). */
 const secondaryLight = {
-  50: '#FBF6EE',
-  100: '#F5EBD9',
-  200: '#EBD6B1',
-  300: '#E1C089',
-  400: '#D2A766',
-  500: '#B8893F',
-  600: '#96702F',
-  700: '#765724',
-  800: '#57401A',
-  900: '#3A2A11',
+  50: '#FDF6E8',
+  100: '#FCEFD6',
+  200: '#F7DCA6',
+  300: '#F1C978',
+  400: '#EDB758',
+  500: '#E8A93A',
+  600: '#C98A1C',
+  700: '#9C6A12',
+  800: '#6E4A0D',
+  900: '#3A2706',
 } as const;
 
-/** Gris chauds (teinte beige) au lieu des gris bleutés. */
+/** Fonds rosés (blanc teinté du bordeaux) et gris chauds pour les textes. */
 const neutralLight = {
   0: '#FFFFFF',
-  50: '#F7F5F1',
-  100: '#F1EDE7',
-  200: '#E8E1D9',
+  50: '#FAF0F3',
+  100: '#F3E1E7',
+  200: '#ECDDE2',
   300: '#D9D0C6',
   400: '#B5AAA0',
   500: '#8F857E',
@@ -104,8 +104,8 @@ export const Palette = {
   textSecondary: neutral[600],
   textMuted: neutral[500],
   /** Bandeaux de marque : couleurs fixes, identiques en clair et en sombre. */
-  brandGradient: ['#841438', '#B8893F'] as [string, string],
-  brandGradientDeep: ['#7F1033', '#B4466A'] as [string, string],
+  brandGradient: ['#8A1538', '#5E0D26'] as [string, string],
+  brandGradientDeep: ['#5E0D26', '#3A0817'] as [string, string],
   /** Texte secondaire posé sur un bandeau de marque. */
   onPrimaryMuted: 'rgba(255, 245, 232, 0.82)',
   /** Texte et icônes posés sur un fond de marque (boutons bordeaux) : toujours blanc. */
