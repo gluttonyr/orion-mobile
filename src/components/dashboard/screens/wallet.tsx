@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ordersApi } from '@/features/orders/api';
 import { colors, radius, spacing } from '../theme';
+import { Woven } from '@/components/orion/Motifs';
 
 type SellerRemise = {
   remiseId: number;
@@ -34,15 +34,15 @@ export function WalletScreen({ onNavigate, ordersOnly = false }: { onNavigate?: 
   const format = (amount: number) => `${Number(amount ?? 0).toLocaleString('fr-FR')} FCFA`;
   return <View style={styles.content}>
     <View style={styles.header}><Text style={styles.title}>{ordersOnly ? 'Commandes reçues' : 'Portefeuille'}</Text><Text style={styles.subtitle}>{ordersOnly ? 'Suivez les commandes payées et les remises à confirmer.' : 'Montants issus de vos commandes Orion.'}</Text></View>
-    {!ordersOnly ? <LinearGradient colors={[colors.burgundy, colors.burgundyDark]} style={styles.walletCard}>
-      <Text style={styles.walletLabel}>DISPONIBLE AU RETRAIT</Text>
+    {!ordersOnly ? <Woven style={styles.walletCard}>
+      <Text style={styles.walletLabel}>Disponible au retrait</Text>
       <Text style={styles.walletAmount}>{format(wallet?.disponible ?? 0)}</Text>
       <Text style={styles.walletSubtext}>En attente de remise : {format(wallet?.bloque ?? 0)}{wallet?.retire ? ` · déjà retiré : ${format(wallet.retire)}` : ''}</Text>
       {wallet?.enAttenteDelai ? <Text style={styles.walletSubtext}>{format(wallet.enAttenteDelai)} libérés récemment : retirables 24 h après leur libération.</Text> : null}
       <Pressable style={styles.withdrawButton} onPress={() => onNavigate?.('withdrawal-methods')} accessibilityRole="button">
         <Text style={styles.withdrawButtonText}>Retirer mes gains</Text>
       </Pressable>
-    </LinearGradient> : null}
+    </Woven> : null}
     {error ? <Text style={styles.error}>{error}</Text> : null}
     {!ordersOnly ? <View style={styles.sectionRow}><Text style={styles.sectionTitle}>Commandes et remises</Text><Pressable onPress={refresh}><Text style={styles.refresh}>Actualiser</Text></Pressable></View> : <Pressable style={styles.refreshButton} onPress={refresh}><Text style={styles.refresh}>Actualiser les commandes</Text></Pressable>}
     {qr ? <View style={styles.qrCard}><Text style={styles.orderTitle}>QR pour la commande #{qr.venteId}</Text><Image source={{ uri: qr.qrDataUrl }} style={styles.qrImage} /><Text style={styles.copy}>Présentez ce code au client connecté pour confirmer la remise.</Text><Pressable onPress={() => setQr(null)}><Text style={styles.refresh}>Fermer</Text></Pressable></View> : null}
@@ -64,14 +64,14 @@ export function SellerOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  withdrawButton: { alignSelf: 'flex-start', marginTop: 14, borderRadius: 11, backgroundColor: '#FFF5E8', paddingHorizontal: 16, paddingVertical: 10 },
-  withdrawButtonText: { color: '#8A1538', fontSize: 13, fontWeight: '800' },
+  withdrawButton: { alignSelf: 'flex-start', marginTop: 14, borderRadius: 999, backgroundColor: '#E8A93A', paddingHorizontal: 18, paddingVertical: 11 },
+  withdrawButtonText: { color: '#3A0817', fontSize: 14, fontWeight: '800' },
   content: { padding: spacing.md, paddingBottom: 36, gap: spacing.sm },
   header: { marginBottom: spacing.sm },
   title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
   subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
-  walletCard: { borderRadius: radius.lg, padding: 22, gap: 8 },
-  walletLabel: { color: '#F7CBD5', fontSize: 10, letterSpacing: 1.1, fontWeight: '700' },
+  walletCard: { borderRadius: 22, padding: 22, paddingBottom: 28, gap: 8 },
+  walletLabel: { color: '#F6DFE6', fontSize: 13, fontWeight: '700' },
   walletAmount: { color: 'white', fontWeight: '800', fontSize: 28, marginTop: 7 },
   walletSubtext: { color: '#F7CBD5', fontSize: 12 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md },

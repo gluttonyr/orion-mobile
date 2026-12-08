@@ -20,6 +20,7 @@ import { useStore } from '@/features/seller/boutique-context';
 import { useState, useEffect } from 'react';
 import { useThemeMode } from '@/store/theme-mode';
 import { ui } from '@/constants/scheme';
+import { Woven } from '@/components/orion/Motifs';
 
 export function DashboardHome({ onNavigate }: { onNavigate: (s: DashboardScreen) => void }) {
   const { mode } = useThemeMode();
@@ -63,17 +64,17 @@ export function DashboardHome({ onNavigate }: { onNavigate: (s: DashboardScreen)
         ))}
       </View>
 
-      <View style={styles.walletCard}>
+      <Woven style={styles.walletCard}>
         <View style={styles.walletTop}>
-          <Text style={styles.walletLabel}>SOLDE DU PORTEFEUILLE</Text>
-          <Wallet size={18} color="#F7CBD5" />
+          <Text style={styles.walletLabel}>Solde du portefeuille</Text>
+          <Wallet size={18} color={ui.gold} />
         </View>
         <Text style={styles.walletAmount}>Solde non disponible</Text>
         <Pressable style={styles.walletFooter} onPress={() => onNavigate('wallet')}>
           <Text style={styles.walletLink}>Voir mon portefeuille</Text>
           <ChevronRight size={18} color="white" />
         </Pressable>
-      </View>
+      </Woven>
 
       <SectionHeader title="Actions rapides" />
       <View style={styles.quickGrid}>
@@ -175,9 +176,9 @@ const styles = StyleSheet.create({
   kpiValue: { color: colors.ink, fontSize: 18, fontWeight: '800', marginTop: 8 },
   kpiDeltaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   kpiDelta: { fontSize: 11, fontWeight: '700' },
-  walletCard: { borderRadius: radius.lg, padding: 18, marginBottom: spacing.lg, backgroundColor: colors.burgundy },
+  walletCard: { borderRadius: 22, padding: 20, paddingBottom: 26, marginBottom: spacing.lg },
   walletTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  walletLabel: { color: '#F7CBD5', fontSize: 10, letterSpacing: 1.1, fontWeight: '700' },
+  walletLabel: { color: '#F6DFE6', fontSize: 13, fontWeight: '700' },
   walletAmount: { color: 'white', fontWeight: '800', fontSize: 24, marginTop: 14 },
   walletFooter: { borderTopColor: 'rgba(255,255,255,0.25)', borderTopWidth: 1, marginTop: 18, paddingTop: 13, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   walletLink: { color: 'white', fontSize: 12, fontWeight: '600' },

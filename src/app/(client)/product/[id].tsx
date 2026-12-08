@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useProduct } from "@/features/products/hooks";
+import { useProduct, useProducts } from "@/features/products/hooks";
 import { useCart } from "@/store/cart-store";
 import { useImage } from "@/store/image-store";
 import { useAuth } from "@/features/auth/hooks";
@@ -17,6 +17,8 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { ReviewComposer } from "@/components/ReviewComposer";
 import { useFavoriteProduct } from "@/features/products/favorites";
 import { useToast } from "@/store/toast-store";
+import { ui } from "@/constants/scheme";
+import { MarketTag } from "@/components/orion/Motifs";
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,6 +37,7 @@ export default function ProductDetailScreen() {
   const { getBoutiqueImageUrl } = useImage();
   const { isAuthenticated } = useAuth();
   const { product, loading } = useProduct(Number(id));
+  const { products: catalog } = useProducts();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -54,6 +57,12 @@ export default function ProductDetailScreen() {
     return () => { active = false; };
   }, [product?.id, reviewsReload]);
 
+  // « Sur le même étal » : d'autres produits de la même boutique, sinon de la même catégorie
+  const others = catalog.filter((item) => item.id !== product?.id);
+  const fromStall = others.filter((item) => (product?.boutiqueId != null && item.boutiqueId === product.boutiqueId) || (product?.proprietaireId != null && item.proprietaireId === product.proprietaireId));
+  const sameStall = fromStall.length >= 2;
+  const related = (sameStall ? fromStall : [...others.filter((item) => item.categorie?.libellé === product?.categorie?.libellé), ...others.filter((item) => item.categorie?.libellé !== product?.categorie?.libellé)]).slice(0, 6);
+
   const gallery = [product?.image, ...(product?.images_secondaires ?? [])].filter((image): image is string => Boolean(image));
 
   const handleAddToCart = () => {
@@ -64,7 +73,7 @@ export default function ProductDetailScreen() {
         name: product.nom,
         price: getSellingProductPrice(product),
         image: getBoutiqueImageUrl(product.image ?? ""),
-        seller: product.categorie?.libellé ?? "Vendeur",
+        seller: product.boutiqueNom || "Boutique Orion",
       });
     }
     setAdded(true);
@@ -113,7 +122,7 @@ export default function ProductDetailScreen() {
         {gallery.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryThumbs}>{gallery.map((image, index) => <TouchableOpacity key={`${image}-${index}`} accessibilityRole="button" accessibilityLabel={`Afficher l’image ${index + 1}`} onPress={() => setSelectedImage(image)} style={[styles.galleryThumb, (selectedImage || product.image) === image && styles.galleryThumbActive]}><Image source={{ uri: getBoutiqueImageUrl(image) }} style={styles.galleryThumbImage} /></TouchableOpacity>)}</ScrollView> : null}
 
         <View style={styles.infoCard}>
-          {product.boutiqueId ? <TouchableOpacity style={styles.storeLink} onPress={() => router.push(`/(client)/store/${product.boutiqueId}` as any)}><Ionicons name="storefront-outline" size={17} color={Palette.primary[500]} /><Text style={styles.storeLinkText}>{product.boutiqueNom || 'Voir la boutique'}</Text><Ionicons name="chevron-forward" size={16} color={Palette.primary[500]} /></TouchableOpacity> : null}
+          {product.boutiqueId ? <TouchableOpacity style={styles.storeLink} onPress={() => router.push(`/(client)/store/${product.boutiqueId}` as any)}><View style={styles.storeInitial}><Text style={styles.storeInitialText}>{(product.boutiqueNom || 'B').slice(0, 1)}</Text></View><Text style={styles.storeLinkText}>{product.boutiqueNom || 'Voir la boutique'}</Text><Text style={styles.storeVisit}>Visiter l’étal</Text><Ionicons name="chevron-forward" size={16} color={ui.brand} /></TouchableOpacity> : null}
           <View style={styles.infoHeader}>
             <View style={styles.titleRow}>
             <Text style={[styles.productName, { flex: 1 }]}>{product.nom}</Text>
@@ -129,7 +138,7 @@ export default function ProductDetailScreen() {
 
           <View style={styles.priceRow}>
             <View>
-              <Text style={styles.price}>{formatCurrency(getSellingProductPrice(product))}</Text>
+              <MarketTag size="lg" textStyle={styles.priceTagText}>{formatCurrency(getSellingProductPrice(product))}</MarketTag>
               {product.prixPromotionnel != null ? <Text style={styles.originalPrice}>{formatCurrency(Number(product.prix ?? 0))}</Text> : null}
               <Text style={styles.priceLabel}>Prix unitaire</Text>
             </View>
@@ -180,6 +189,9 @@ export default function ProductDetailScreen() {
               style={styles.actionBtn}
             />
           </View>
+          <View style={styles.trust}>
+            {([["shield-checkmark-outline", "Argent protégé", "jusqu’à la remise"], ["qr-code-outline", "Remise par code QR", "au vendeur"], ["headset-outline", "Service client", "7j/7"]] as const).map(([icon, title, copy]) => <View key={title} style={styles.trustItem}><View style={styles.trustIcon}><Ionicons name={icon} size={18} color={ui.gold} /></View><Text style={styles.trustText}><Text style={styles.trustStrong}>{title}</Text> {copy}</Text></View>)}
+          </View>
           <View style={styles.communityActions}>
             <ReviewComposer productId={product.id} productName={product.nom} onSaved={() => setReviewsReload((value) => value + 1)} />
             <ReportSheet target={{ type: 'product', id: product.id, name: product.nom }} />
@@ -188,7 +200,7 @@ export default function ProductDetailScreen() {
 
         <View style={styles.reviewsCard}>
           <View style={styles.reviewsHeading}>
-            <View><Text style={styles.reviewsKicker}>AVIS CLIENTS</Text><Text style={styles.reviewsTitle}>{reviews.nombre ? `${reviews.moyenne.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5` : 'Pas encore noté'}</Text></View>
+            <View><Text style={styles.reviewsKicker}>Avis clients</Text><Text style={styles.reviewsTitle}>{reviews.nombre ? `${reviews.moyenne.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5` : 'Pas encore noté'}</Text></View>
             <Text style={styles.reviewsCount}>{reviewsLoading ? 'Chargement…' : `${reviews.nombre} avis`}</Text>
           </View>
           {reviews.avis.length ? reviews.avis.map((review) => <View key={review.id} style={styles.reviewRow}><View style={styles.reviewTop}><Text style={styles.reviewAuthor}>{review.auteur}</Text><View style={styles.reviewStars}>{Array.from({ length: 5 }, (_, index) => <Ionicons key={index} name={index < review.note ? 'star' : 'star-outline'} size={12} color={Palette.warning.text} />)}</View><Text style={styles.reviewDate}>{new Date(review.dateCreation).toLocaleDateString('fr-FR')}</Text></View>{review.commentaire ? <Text style={styles.reviewComment}>{review.commentaire}</Text> : null}</View>) : <Text style={styles.noReviews}>Aucun avis publié. Sois le premier à noter ce produit.</Text>}
@@ -198,6 +210,17 @@ export default function ProductDetailScreen() {
           <Text style={styles.descTitle}>Description</Text>
           <Text style={styles.descText}>{product.description || "Aucune description disponible."}</Text>
         </View>
+
+        {related.length ? <View style={styles.related}>
+          <Text style={styles.relatedTitle}>{sameStall ? "Sur le même étal" : "Vous aimerez aussi"}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedRow}>
+            {related.map((item) => <TouchableOpacity key={item.id} style={styles.relatedCard} onPress={() => router.push(`/(client)/product/${item.id}` as any)} accessibilityLabel={`Voir ${item.nom}`}>
+              <Image source={{ uri: getBoutiqueImageUrl(item.image ?? "") }} style={styles.relatedImage} />
+              <Text style={styles.relatedName} numberOfLines={1}>{item.nom}</Text>
+              <MarketTag size="sm">{formatCurrency(getSellingProductPrice(item))}</MarketTag>
+            </TouchableOpacity>)}
+          </ScrollView>
+        </View> : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -219,7 +242,7 @@ const styles = StyleSheet.create({
   likeCount: { fontSize: 12, fontWeight: "700", color: Palette.textSecondary },
   productName: { fontSize: Typography.h2.fontSize, fontWeight: "800", color: Palette.text },
   priceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingTop: Spacing.four, borderTopWidth: 1, borderTopColor: Palette.border, marginBottom: Spacing.five },
-  price: { fontSize: 28, fontWeight: "800", color: Palette.primary[500] },
+  priceTagText: { fontSize: 20 },
   priceLabel: { fontSize: 12, color: Palette.textSecondary, marginTop: 2 },
   originalPrice: { fontSize: 13, color: Palette.textMuted, textDecorationLine: "line-through", marginTop: 2 },
   quantitySection: { marginBottom: Spacing.five },
@@ -236,11 +259,25 @@ const styles = StyleSheet.create({
   descTitle: { fontSize: Typography.h3.fontSize, fontWeight: "700", color: Palette.text, marginBottom: Spacing.three },
   descText: { fontSize: 14, color: Palette.textSecondary, lineHeight: 22 },
   storeLink: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingBottom: Spacing.three, borderBottomWidth: 1, borderBottomColor: Palette.border, marginBottom: Spacing.three },
-  storeLinkText: { flex: 1, color: Palette.primary[500], fontSize: 13, fontWeight: '700' },
+  storeInitial: { width: 34, height: 34, borderRadius: 17, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  storeInitialText: { color: ui.gold, fontSize: 15, fontWeight: '800' },
+  storeLinkText: { flex: 1, color: ui.ink, fontSize: 14, fontWeight: '800' },
+  storeVisit: { color: ui.brand, fontSize: 12, fontWeight: '800' },
+  trust: { gap: 8, marginTop: Spacing.five, backgroundColor: ui.goldSoft, borderRadius: Radius.lg, padding: Spacing.three },
+  trustItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  trustIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  trustText: { flex: 1, color: ui.onGold, fontSize: 13 },
+  trustStrong: { fontWeight: '800' },
+  related: { marginTop: Spacing.five },
+  relatedTitle: { color: ui.brand, fontSize: 20, fontWeight: '800', marginHorizontal: Spacing.four, marginBottom: Spacing.three },
+  relatedRow: { gap: 12, paddingHorizontal: Spacing.four },
+  relatedCard: { width: 150, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line, borderRadius: 18, padding: 8, gap: 8 },
+  relatedImage: { width: '100%', height: 120, borderRadius: 12, backgroundColor: ui.soft },
+  relatedName: { color: ui.ink, fontSize: 13, fontWeight: '700' },
   communityActions: { gap: Spacing.two, marginTop: Spacing.four },
   reviewsCard: { backgroundColor: Palette.surface, marginHorizontal: Spacing.four, borderRadius: Radius.lg, padding: Spacing.five, marginBottom: Spacing.four, ...Shadows.sm },
   reviewsHeading: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: Spacing.three },
-  reviewsKicker: { color: Palette.primary[500], fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  reviewsKicker: { color: ui.brand, fontSize: 13, fontWeight: '800' },
   reviewsTitle: { color: Palette.text, fontSize: 18, fontWeight: '800', marginTop: 4 },
   reviewsCount: { color: Palette.textSecondary, fontSize: 11 },
   reviewRow: { borderTopWidth: 1, borderTopColor: Palette.border, paddingVertical: Spacing.three, gap: Spacing.two },
