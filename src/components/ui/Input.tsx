@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, View, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius, Spacing, Typography } from '@/constants/theme';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -49,15 +50,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: Typography.caption.fontSize,
-    fontWeight: '600',
-    color: Palette.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.text,
   },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: Palette.neutral[50],
+    backgroundColor: Palette.surface,
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: Palette.border,
@@ -65,7 +66,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   fieldFocused: {
-    borderColor: Palette.primary[400],
+    borderColor: Palette.primary[500],
     backgroundColor: Palette.surface,
   },
   fieldError: {

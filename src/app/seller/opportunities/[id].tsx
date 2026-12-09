@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,6 +9,7 @@ import { MissionCandidates } from "@/components/dashboard/MissionCandidates";
 import { Palette, Radius, Spacing, BottomTabInset } from "@/constants/theme";
 import { formatCurrency } from "@/lib/format";
 import { Button, Card, Chip, EmptyState, StatTile, type ChipTone } from "@/components/ui";
+import { Text } from '@/components/ui/OrionText';
 
 function getTypeTone(type: string): ChipTone {
   const map: Record<string, ChipTone> = {
@@ -26,7 +27,7 @@ const GRADIENT_MAP: Record<ChipTone, [string, string]> = {
   info: ['#8A6D5B', '#5A2236'],
   success: ['#E8A93A', '#765724'],
   primary: ['#B4466A', '#68102D'],
-  warning: ['#C88728', '#96732E'],
+  warning: ['#E8A93A', '#96732E'],
   secondary: ['#D2A766', '#765724'],
   danger: ['#C2343F', '#A23B42'],
   neutral: ['#8F857E', '#4B4140'],

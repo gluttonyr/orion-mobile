@@ -1,10 +1,11 @@
 import { Mail, MapPin, Phone, Shield, Store } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/features/auth/hooks';
 import { useStore } from '@/features/seller/boutique-context';
 import { colors, radius, spacing } from '../theme';
+import { Text } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
 export function ProfileScreen() {
   const { user, isSeller } = useAuth();
@@ -19,9 +20,9 @@ export function ProfileScreen() {
       <View style={styles.avatar}><Text style={styles.avatarText}>{initials}</Text></View>
       <View style={styles.profileInfo}><Text style={styles.profileName}>{fullName}</Text><Text style={styles.profileRole}>{isSeller ? 'Compte commerçant' : 'Compte utilisateur'}</Text><Text style={styles.profileLocation}>{user?.localisation || user?.adresse || 'Localisation non renseignée'}</Text></View>
     </View>
-    {isSeller ? <LinearGradient colors={[colors.burgundy, colors.burgundyDark]} style={styles.banner}>
-      <Text style={styles.bannerEyebrow}>VOTRE ÉCOSYSTÈME</Text><Text style={styles.bannerTitle}>Créez une fois.{ '\n' }Vendez partout.</Text><Text style={styles.bannerText}>Boutique · Shorts · Live · Clients</Text>
-    </LinearGradient> : null}
+    {isSeller ? <Woven style={styles.banner}>
+      <Text style={styles.bannerEyebrow}>Votre écosystème</Text><Text style={styles.bannerTitle}>Créez une fois.{ '\n' }Vendez partout.</Text><Text style={styles.bannerText}>Boutique · Shorts · Live · Clients</Text>
+    </Woven> : null}
     <Text style={styles.sectionLabel}>Informations personnelles</Text>
     <View style={styles.infoCard}>
       <InfoRow icon={<Mail size={18} color={colors.burgundy} />} label="Email" value={user?.email || 'Non renseigné'} />
@@ -45,6 +46,6 @@ const styles = StyleSheet.create({
   editButtonText: { color: 'white', fontSize: 14, fontWeight: '800' },
   content: { paddingBottom: 40 }, header: { marginBottom: spacing.md }, title: { color: colors.ink, fontSize: 24, fontWeight: '800' }, subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
   profileCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, marginBottom: spacing.md }, avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#8A1538', alignItems: 'center', justifyContent: 'center', marginRight: 14 }, avatarText: { color: 'white', fontSize: 19, fontWeight: '800' }, profileInfo: { flex: 1 }, profileName: { color: colors.ink, fontSize: 19, fontWeight: '800' }, profileRole: { color: colors.burgundy, fontSize: 11, fontWeight: '700', marginTop: 4 }, profileLocation: { color: colors.muted, fontSize: 11, marginTop: 4 },
-  banner: { borderRadius: radius.lg, padding: 20, marginBottom: spacing.lg }, bannerEyebrow: { color: '#F7CBD5', fontSize: 9, letterSpacing: 1.1, fontWeight: '800' }, bannerTitle: { color: 'white', fontSize: 23, fontWeight: '800', marginTop: 12, lineHeight: 27 }, bannerText: { color: '#F7CBD5', fontSize: 11, marginTop: 14 },
+  banner: { borderRadius: radius.lg, padding: 20, marginBottom: spacing.lg }, bannerEyebrow: { color: '#F6DFE6', fontSize: 9, fontWeight: '800' }, bannerTitle: { color: 'white', fontSize: 23, fontWeight: '800', marginTop: 12, lineHeight: 27 }, bannerText: { color: '#F6DFE6', fontSize: 11, marginTop: 14 },
   sectionLabel: { color: colors.ink, fontSize: 14, fontWeight: '700', marginBottom: 10, marginTop: 4 }, infoCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: 4, marginBottom: spacing.lg }, infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.line }, infoIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.burgundySoft, alignItems: 'center', justifyContent: 'center', marginRight: 12 }, flex: { flex: 1 }, infoLabel: { color: colors.muted, fontSize: 11, fontWeight: '600' }, infoValue: { color: colors.ink, fontSize: 13, fontWeight: '700', marginTop: 3 },
 });

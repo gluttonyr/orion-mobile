@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/AppHeader";
@@ -7,6 +7,7 @@ import { CONDITIONS, CONDITIONS_LAST_UPDATE } from "@/features/support/content";
 import { SupportContact } from "@/features/support/SupportContact";
 import { ui } from "@/constants/scheme";
 import { GoldBar, MarketTag, Woven } from "@/components/orion/Motifs";
+import { Text } from '@/components/ui/OrionText';
 
 /** Conditions d'utilisation — même texte que /conditions sur le web. */
 export default function ConditionsScreen() {

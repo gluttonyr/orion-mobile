@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Alert, Image, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, Alert, Image, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "@/features/auth/hooks";
@@ -9,6 +9,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { BottomTabInset, Palette, Radius, Spacing } from "@/constants/theme";
 import { Avatar, Button, Card, Input } from "@/components/ui";
 import { uploadedImageUrl } from "@/features/redesign/mappers";
+import { Text } from '@/components/ui/OrionText';
 
 type ProfileForm = {
   prenom: string;

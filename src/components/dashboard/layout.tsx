@@ -1,4 +1,4 @@
-﻿import {
+import {
   BarChart3,
   Bell,
   Briefcase,
@@ -19,17 +19,7 @@
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useEffect } from 'react';
-import {
-  Dimensions,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Dimensions, Image, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from './theme';
 import { photos, type Store, type DashboardScreen } from './shared';
@@ -39,6 +29,7 @@ import { uploadedImageUrl } from '@/features/redesign/mappers';
 import { LiveAvatar } from '@/components/LiveAvatar';
 import { notificationsService, type OrionNotification } from '@/features/orders/api';
 import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
+import { Text } from '@/components/ui/OrionText';
 
 type NavItem = {
   key: DashboardScreen;
@@ -170,7 +161,7 @@ export function DashboardLayout({
             <View style={styles.drawerHeader}>
               <Text style={[styles.drawerTitle, dark && darkStyles.text]}>Menu</Text>
               <Pressable style={[styles.iconBtn, dark && darkStyles.control]} onPress={() => setMenuOpen(false)}>
-                <X size={20} color={dark ? '#E8E6E2' : colors.ink} />
+                <X size={20} color={dark ? '#ECDDE2' : colors.ink} />
               </Pressable>
             </View>
             {sidebar}
@@ -230,7 +221,7 @@ function SidebarContent({
               style={[styles.navItem, isActive && styles.navItemActive]}
               onPress={() => onNavigate(item.key)}
             >
-              <Icon size={20} color={isActive ? colors.burgundy : dark ? '#B6B3BC' : colors.muted} strokeWidth={isActive ? 2.4 : 1.8} />
+              <Icon size={20} color={isActive ? colors.gold : dark ? '#B6B3BC' : colors.muted} strokeWidth={isActive ? 2.4 : 1.8} />
               <Text style={[styles.navLabel, dark && darkStyles.text, isActive && styles.navLabelActive, dark && isActive && darkStyles.activeLabel]}>{item.label}</Text>
             </Pressable>
           );
@@ -259,7 +250,7 @@ function TopBar({ activeStore, isSeller, isAdmin, displayName, onNavigate }: { a
       </View>
       <View style={styles.topBarRight}>
         <Pressable style={[styles.iconBtn, dark && darkStyles.control]} onPress={() => onNavigate(isAdmin ? 'admin-users' : 'messages')} accessibilityRole="button" accessibilityLabel={isAdmin ? 'Ouvrir les utilisateurs' : 'Ouvrir les messages'}>
-          <MessageCircle size={20} color={dark ? '#E8E6E2' : colors.ink} strokeWidth={1.8} />
+          <MessageCircle size={20} color={dark ? '#ECDDE2' : colors.ink} strokeWidth={1.8} />
         </Pressable>
         <NotificationBell isSeller={isSeller} onOpenOrders={() => onNavigate(isAdmin ? 'admin-orders' : 'orders')} />
         <ThemeModeButton />
@@ -306,7 +297,7 @@ function NotificationBell({ isSeller, onOpenOrders }: { isSeller: boolean; onOpe
   };
   return <>
     <Pressable style={[styles.iconBtn, dark && darkStyles.control]} onPress={() => setVisible(true)} accessibilityRole="button" accessibilityLabel={`Notifications${unread ? `, ${unread} non lues` : ''}`}>
-      <Bell size={20} color={dark ? '#E8E6E2' : colors.ink} strokeWidth={1.8} />{unread ? <View style={styles.badgeDot} /> : null}
+      <Bell size={20} color={dark ? '#ECDDE2' : colors.ink} strokeWidth={1.8} />{unread ? <View style={styles.badgeDot} /> : null}
     </Pressable>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
       <View style={styles.notificationOverlay}><Pressable style={styles.notificationBackdrop} onPress={() => setVisible(false)} /><View style={[styles.notificationSheet, dark && darkStyles.surface]}>
@@ -334,7 +325,7 @@ const styles = StyleSheet.create({
   storeCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.soft,
+    backgroundColor: colors.burgundySoft,
     borderRadius: radius.md,
     padding: 10,
     marginBottom: spacing.md,
@@ -343,7 +334,7 @@ const styles = StyleSheet.create({
   storeInfo: { flex: 1 },
   storeName: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   storeMeta: { color: colors.muted, fontSize: 10, marginTop: 2 },
-  activeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green },
+  activeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold },
   navScroll: { flex: 1 },
   navItem: {
     flexDirection: 'row',
@@ -354,9 +345,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginBottom: 2,
   },
-  navItemActive: { backgroundColor: colors.burgundySoft },
+  navItemActive: { backgroundColor: '#8A1538' },
   navLabel: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  navLabelActive: { color: colors.burgundy, fontWeight: '800' },
+  navLabelActive: { color: '#FFFFFF', fontWeight: '800' },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -466,7 +457,7 @@ const darkStyles = StyleSheet.create({
   canvas: { backgroundColor: '#15161B' },
   surface: { backgroundColor: '#1D1F26', borderColor: '#343640', borderRightColor: '#343640', borderBottomColor: '#343640' },
   control: { backgroundColor: '#30313A', borderColor: '#41434D' },
-  text: { color: '#E8E6E2' },
+  text: { color: '#ECDDE2' },
   mutedText: { color: '#B6B3BC' },
   activeLabel: { color: '#F0A9BD' },
 });

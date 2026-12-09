@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useProducts, useCategories } from "@/features/products/hooks";
@@ -10,6 +10,8 @@ import { BottomTabInset, Palette, Radius, Spacing, Typography } from "@/constant
 import { Chip, EmptyState, Input, ProductCard } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
 import { getSellingProductPrice } from "@/features/products/pricing";
+import { Text } from '@/components/ui/OrionText';
+import { GoldBar, Woven } from '@/components/orion/Motifs';
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -44,6 +46,12 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.flex} edges={["top"]}>
       <AppHeader variant="public" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
+
+        <Woven style={styles.hero}>
+          <Text style={styles.heroTitle}>Le grand marché</Text>
+          <GoldBar />
+          <Text style={styles.heroCopy}>Mode, artisanat, beauté, épicerie : les produits des boutiques d’ici.</Text>
+        </Woven>
 
         {/* Search */}
         <View style={styles.searchBox}>
@@ -133,6 +141,9 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { marginHorizontal: Spacing.four, marginTop: Spacing.three, borderRadius: 24, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 32 },
+  heroTitle: { color: "#FFFFFF", fontSize: 30, fontWeight: "800", letterSpacing: -0.6 },
+  heroCopy: { color: "#F6DFE6", fontSize: 14, lineHeight: 20, marginTop: 14 },
   flex: { flex: 1, backgroundColor: Palette.background },
   searchBox: { marginHorizontal: Spacing.five, marginTop: Spacing.three, marginBottom: Spacing.three },
   catScroll: { marginBottom: Spacing.three },

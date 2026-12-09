@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { productsApi } from '@/features/products/api';
 import { Button } from '@/components/ui';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 export function ReviewComposer({ productId, productName, onSaved }: { productId: number; productName: string; onSaved: () => void }) {
   const [visible, setVisible] = useState(false);
@@ -35,7 +36,7 @@ export function ReviewComposer({ productId, productName, onSaved }: { productId:
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => !saving && setVisible(false)} accessibilityLabel="Fermer" />
         <View style={styles.sheet}>
-          <View style={styles.header}><View style={styles.icon}><Ionicons name="star" size={19} color={Palette.warning.text} /></View><View style={styles.flex}><Text style={styles.eyebrow}>VOTRE EXPÉRIENCE</Text><Text style={styles.title}>Donner votre avis</Text></View><Pressable onPress={() => !saving && setVisible(false)} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={8}><Ionicons name="close" size={22} color={Palette.textSecondary} /></Pressable></View>
+          <View style={styles.header}><View style={styles.icon}><Ionicons name="star" size={19} color={Palette.warning.text} /></View><View style={styles.flex}><Text style={styles.eyebrow}>Votre expérience</Text><Text style={styles.title}>Donner votre avis</Text></View><Pressable onPress={() => !saving && setVisible(false)} accessibilityRole="button" accessibilityLabel="Fermer" hitSlop={8}><Ionicons name="close" size={22} color={Palette.textSecondary} /></Pressable></View>
           <Text style={styles.productName} numberOfLines={2}>{productName}</Text>
           <Text style={styles.label}>Ta note</Text>
           <View style={styles.stars} accessibilityRole="radiogroup">

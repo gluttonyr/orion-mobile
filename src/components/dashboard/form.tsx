@@ -1,5 +1,6 @@
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors, radius } from './theme';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 export function FormField({
   label,

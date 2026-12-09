@@ -1,6 +1,6 @@
 import { Briefcase, ChevronRight, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { FormField, FormSelect } from '../form';
 import { EmptyState, SectionHeader, StatusBadge } from '../ui';
@@ -13,6 +13,7 @@ import { toDesignOpportunity } from '@/features/redesign/mappers';
 import { TypePaiement, type Mission } from '@/model/model';
 import { checkFedaPayPayment, initMissionPublicationPayment } from '@/service/paiement.service';
 import { useToast } from '@/store/toast-store';
+import { Text } from '@/components/ui/OrionText';
 
 export type OpportunityForm = { title: string; type: string; location: string; montant: number; frequencePaiement: TypePaiement; dureeMission: number; description: string; requis: string };
 
@@ -296,8 +297,8 @@ function OpportunityDetailModal({
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   primaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.burgundy, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md },
   primaryBtnText: { color: 'white', fontSize: 12, fontWeight: '800' },
   list: { gap: 12 },

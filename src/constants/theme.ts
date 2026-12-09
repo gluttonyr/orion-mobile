@@ -60,7 +60,7 @@ const neutralLight = {
 
 const semanticLight = {
   success: { base: '#2F7D4A', bg: '#E8F3EC', text: '#22603A' },
-  warning: { base: '#C88728', bg: '#FBF1DE', text: '#96732E' },
+  warning: { base: '#E8A93A', bg: '#FBF1DE', text: '#96732E' },
   danger: { base: '#C2343F', bg: '#FBE9EA', text: '#A23B42' },
   info: { base: '#8A6D5B', bg: '#F4EDE7', text: '#6B5244' },
 } as const;

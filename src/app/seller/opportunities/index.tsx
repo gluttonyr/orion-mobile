@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, ActivityIndicator, Alert,
-} from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useOpportunities } from "@/features/opportunities/hooks";
@@ -12,6 +9,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Palette, Radius, Shadows, Spacing, BottomTabInset } from "@/constants/theme";
 import { formatCurrency } from "@/lib/format";
 import { Button, Chip, EmptyState, StatTile, type ChipTone } from "@/components/ui";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 function getTypeTone(type: string): ChipTone {
   const map: Record<string, ChipTone> = {

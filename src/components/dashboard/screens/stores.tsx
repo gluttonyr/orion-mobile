@@ -1,6 +1,6 @@
 import { MapPin, Pencil, Plus, Store as StoreIcon, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import { FormField, FormSelect } from '../form';
 import { EmptyState, RowCard, StatusBadge } from '../ui';
@@ -11,6 +11,7 @@ import { useStore } from '@/features/seller/boutique-context';
 import { toDesignStore } from '@/features/redesign/mappers';
 import { useToast } from '@/store/toast-store';
 import { boutiqueCategorieService } from '@/service/boutique-categorie.service';
+import { Text } from '@/components/ui/OrionText';
 
 export function StoresScreen() {
   const [storeList, setStoreList] = useState<Store[]>([]);
@@ -217,8 +218,8 @@ function StoreFormModal({
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   primaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.burgundy, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md },
   primaryBtnText: { color: 'white', fontSize: 12, fontWeight: '800' },
   list: { gap: 14 },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import { MapPin } from 'lucide-react-native';
 import { FormField } from '@/components/dashboard/form';
@@ -13,6 +13,8 @@ import { Palette, Spacing, Typography } from '@/constants/theme';
 import { formatCurrency } from '@/lib/format';
 import { useCart } from '@/store/cart-store';
 import { checkFedaPayPayment, initFedaPayPayment } from '@/service/paiement.service';
+import { Text } from '@/components/ui/OrionText';
+import { GoldBar, Woven } from '@/components/orion/Motifs';
 
 type PaymentResult = 'SUCCESS' | 'FAILED' | 'PENDING' | null;
 
@@ -182,8 +184,11 @@ export default function CheckoutScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <AppHeader variant="back" title="Finaliser la commande" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.heading}>Confirmer tes informations</Text>
-        <Text style={styles.muted}>Tes coordonnées viennent de ton compte Orion. Indique où livrer ta commande.</Text>
+        <Woven style={styles.hero}>
+          <Text style={styles.heroTitle}>Finaliser votre commande</Text>
+          <GoldBar />
+          <Text style={styles.heroCopy}>Tes coordonnées viennent de ton compte Orion. Indique où livrer ta commande, puis paie par Mobile Money.</Text>
+        </Woven>
         <Card style={styles.card}>
           <ProfileLine label="Nom" value={`${user.prenom} ${user.nom}`} />
           <ProfileLine label="E-mail" value={user.email} />
@@ -223,7 +228,10 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Palette.background },
   loading: { flex: 1 },
   content: { padding: Spacing.four, paddingBottom: Spacing.eight, gap: Spacing.three },
-  heading: { fontSize: Typography.h2.fontSize, fontWeight: '800', color: Palette.text },
+  heading: { fontSize: Typography.h2.fontSize, fontWeight: '800', color: Palette.primary[500] },
+  hero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 32 },
+  heroTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  heroCopy: { color: '#F6DFE6', fontSize: 14, lineHeight: 20, marginTop: 14 },
   muted: { color: Palette.textSecondary, fontSize: 13, lineHeight: 19 },
   card: { gap: Spacing.three },
   profileLine: { gap: 4 },

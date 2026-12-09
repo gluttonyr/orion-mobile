@@ -1,7 +1,8 @@
 import { OrionLogo } from '@/components/OrionLogo';
 import { GoldBar, Woven } from '@/components/orion/Motifs';
 import { ShieldCheck, Truck } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/OrionText';
 
 type AuthHeaderProps = {
   /** Conservé pour les écrans existants ; le bandeau n'affiche plus d'étiquette en capitales. */

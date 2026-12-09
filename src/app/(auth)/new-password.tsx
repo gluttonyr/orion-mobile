@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowRight, Check, CheckCircle2, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react-native";
 import { AuthHeader } from "@/features/auth/AuthHeader";
 import { apiErrorMessage, maskEmail, passwordResetApi, passwordStrength } from "@/features/auth/password-reset";
 import { resetColors as colors, resetStyles as styles } from "@/features/auth/reset-styles";
 import { ResetProgress } from "@/features/auth/ResetProgress";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 const STRENGTH_COLORS = ["", "#C9574F", "#D39A3D", "#5C9A6B", "#2F7D4A"];
 

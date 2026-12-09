@@ -1,7 +1,8 @@
-import { ActivityIndicator, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { AnimatedPressable } from './AnimatedPressable';
+import { Text } from '@/components/ui/OrionText';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -27,12 +28,13 @@ const SIZE_MAP: Record<ButtonSize, { paddingVertical: number; paddingHorizontal:
 
 const VARIANT_MAP: Record<ButtonVariant, { container: ViewStyle; textColor: string }> = {
   primary: { container: { backgroundColor: Palette.primary[500] }, textColor: Palette.surface },
-  secondary: { container: { backgroundColor: Palette.secondary[500] }, textColor: Palette.surface },
+  // Or Orion : texte bordeaux très foncé, comme les boutons or du site
+  secondary: { container: { backgroundColor: Palette.secondary[500] }, textColor: '#3A0817' },
   outline: {
-    container: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: Palette.primary[500] },
+    container: { backgroundColor: Palette.surface, borderWidth: 1.5, borderColor: Palette.primary[500] },
     textColor: Palette.primary[500],
   },
-  ghost: { container: { backgroundColor: Palette.primary[50] }, textColor: Palette.primary[500] },
+  ghost: { container: { backgroundColor: Palette.primary[100] }, textColor: Palette.primary[500] },
   danger: { container: { backgroundColor: Palette.danger.base }, textColor: Palette.surface },
 };
 

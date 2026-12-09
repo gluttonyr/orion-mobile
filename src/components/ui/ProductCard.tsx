@@ -1,10 +1,13 @@
 import { type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 import { AnimatedPressable } from './AnimatedPressable';
 import { Chip, type ChipTone } from './Chip';
 import { PriceTag } from './PriceTag';
+import { Text } from '@/components/ui/OrionText';
+import { MarketTag } from '@/components/orion/Motifs';
+import { formatCurrency } from '@/lib/format';
 
 interface ProductCardProps {
   imageUri: string;
@@ -41,7 +44,7 @@ export function ProductCard({
         {badge && (
           <Chip label={badge.label} tone={badge.tone ?? 'primary'} size="sm" style={styles.badge} />
         )}
-        {originalPrice != null && originalPrice > price ? <Chip label="PROMO" tone="warning" size="sm" style={styles.discountBadge} /> : null}
+        {originalPrice != null && originalPrice > price ? <Chip label="Promo" tone="primary" selected size="sm" style={styles.discountBadge} /> : null}
       </View>
 
       <View style={styles.info}>
@@ -50,7 +53,7 @@ export function ProductCard({
 
         {footer ?? (
           <View style={styles.defaultFooter}>
-            <View style={styles.priceRow}><PriceTag amount={price} size="sm" />{originalPrice != null && originalPrice > price ? <PriceTag amount={originalPrice} size="sm" color={Palette.textMuted} style={styles.originalPrice} /> : null}</View>
+            <View style={styles.priceRow}><MarketTag size="sm">{formatCurrency(price)}</MarketTag>{originalPrice != null && originalPrice > price ? <PriceTag amount={originalPrice} size="sm" color={Palette.textMuted} style={styles.originalPrice} /> : null}</View>
             {onAddToCart && (
               <AnimatedPressable onPress={onAddToCart} scaleTo={0.9} style={styles.addBtn}>
                 <Ionicons name={addToCartDone ? 'checkmark' : 'add'} size={18} color={Palette.onPrimary} />
@@ -66,9 +69,10 @@ export function ProductCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Palette.surface,
-    borderRadius: Radius.lg,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Palette.border,
     overflow: 'hidden',
-    ...Shadows.sm,
   },
   imageWrap: {
     position: 'relative',
@@ -90,8 +94,8 @@ const styles = StyleSheet.create({
   },
   category: {
     fontSize: Typography.caption.fontSize,
-    fontWeight: '600',
-    color: Palette.primary[500],
+    fontWeight: '800',
+    color: Palette.secondary[600],
   },
   title: {
     fontSize: Typography.bodySmall.fontSize,

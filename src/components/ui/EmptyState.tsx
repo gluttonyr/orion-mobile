@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius, Spacing, Typography } from '@/constants/theme';
 import { Button } from './Button';
+import { Text } from '@/components/ui/OrionText';
 
 interface EmptyStateProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -15,7 +16,7 @@ export function EmptyState({ icon, title, description, actionLabel, onAction }: 
   return (
     <View style={styles.container}>
       <View style={styles.iconBox}>
-        <Ionicons name={icon} size={30} color={Palette.primary[400]} />
+        <Ionicons name={icon} size={30} color={Palette.secondary[500]} />
       </View>
       <Text style={styles.title}>{title}</Text>
       {description && <Text style={styles.description}>{description}</Text>}
@@ -37,15 +38,15 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: Radius.xl,
-    backgroundColor: Palette.primary[50],
+    backgroundColor: '#8A1538',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.four,
   },
   title: {
     fontSize: Typography.h3.fontSize,
-    fontWeight: Typography.h3.fontWeight,
-    color: Palette.text,
+    fontWeight: '800',
+    color: Palette.primary[500],
     textAlign: 'center',
   },
   description: {

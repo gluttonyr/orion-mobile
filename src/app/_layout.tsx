@@ -7,6 +7,8 @@ import { LiveProvider } from "@/features/live/LiveContext";
 import { ThemeModeProvider, useThemeMode } from "@/store/theme-mode";
 import { ToastProvider } from "@/store/toast-store";
 import { AppSplash } from "@/components/AppSplash";
+import { useFonts } from "expo-font";
+import { urbanistFonts } from "@/components/ui/OrionText";
 
 function ThemeStatusBar() {
   const { mode } = useThemeMode();
@@ -14,6 +16,8 @@ function ThemeStatusBar() {
 }
 
 export default function RootLayout() {
+  // Police Urbanist (celle du site) : le texte s'affiche dans la police système le temps du chargement.
+  useFonts(urbanistFonts);
   return (
     <ThemeModeProvider><ToastProvider><AuthProvider>
       <LiveProvider>

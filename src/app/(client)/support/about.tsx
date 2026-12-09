@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, BriefcaseBusiness, ShoppingBag, Store } from "lucide-react-native";
@@ -9,6 +9,7 @@ import { ui } from "@/constants/scheme";
 import { supportService, type AboutTeamMember } from "@/features/support/content";
 import { uploadedImageUrl } from "@/features/redesign/mappers";
 import { GoldBar, MarketTag, Woven } from "@/components/orion/Motifs";
+import { Text } from '@/components/ui/OrionText';
 
 const PILLARS = [
   { title: "Découvrir et acheter", copy: "Parcourir les produits des boutiques et soutenir les commerces qui font vivre leurs quartiers.", icon: ShoppingBag },

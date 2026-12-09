@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/features/auth/hooks";
@@ -9,6 +9,7 @@ import { Button, EmptyState } from "@/components/ui";
 import { useConversations, type ConversationItem } from "@/features/messages/hooks";
 import { ConversationList } from "@/components/messages/ConversationList";
 import { MessageThread } from "@/components/messages/MessageThread";
+import { Text } from '@/components/ui/OrionText';
 
 export default function MessagesScreen() {
   const router = useRouter();

@@ -1,8 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Image, Switch, Alert, ActivityIndicator,
-} from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Switch, Alert, ActivityIndicator } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -15,6 +12,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Palette, Radius, Shadows, Spacing, BottomTabInset } from "@/constants/theme";
 import { Button, Card, Chip, Input } from "@/components/ui";
 import { useToast } from "@/store/toast-store";
+import { Text } from '@/components/ui/OrionText';
 
 export default function ShopFormScreen() {
   const router = useRouter();

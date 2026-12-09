@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,6 +16,7 @@ import { useAuth } from "@/features/auth/hooks";
 import type { Boutique } from "@/model/model";
 import { ui } from "@/constants/scheme";
 import { BogolanBand, MarketTag, Woven } from "@/components/orion/Motifs";
+import { Text } from '@/components/ui/OrionText';
 
 /** Vitrine publique d'une boutique — équivalent mobile de /store/:id sur le web. */
 export default function StorefrontScreen() {

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Palette, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/hooks';
 import { useCart } from '@/store/cart-store';
 import { Avatar } from '@/components/ui/Avatar';
 import { OrionLogo } from '@/components/OrionLogo';
+import { Text } from '@/components/ui/OrionText';
 
 type AppHeaderProps =
   | { variant: 'public'; showBack?: boolean }

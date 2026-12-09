@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useProduct, useProducts } from "@/features/products/hooks";
@@ -19,6 +19,7 @@ import { useFavoriteProduct } from "@/features/products/favorites";
 import { useToast } from "@/store/toast-store";
 import { ui } from "@/constants/scheme";
 import { MarketTag } from "@/components/orion/Motifs";
+import { Text } from '@/components/ui/OrionText';
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

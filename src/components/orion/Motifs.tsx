@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View, type ImageSourcePropType, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ImageSourcePropType, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { ui } from '@/constants/scheme';
+import { Text } from '@/components/ui/OrionText';
 
 /**
  * Signature visuelle d'Orion, la même que sur le site web :

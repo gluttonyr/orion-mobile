@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, MailCheck, RotateCw } from "lucide-react-native";
 import { AuthHeader } from "@/features/auth/AuthHeader";
@@ -7,6 +7,8 @@ import { apiErrorMessage, maskEmail, passwordResetApi } from "@/features/auth/pa
 import { resetColors as colors, resetStyles as styles } from "@/features/auth/reset-styles";
 import { ResetProgress } from "@/features/auth/ResetProgress";
 import { useToast } from "@/store/toast-store";
+import { Text, TextInput } from '@/components/ui/OrionText';
+import type { TextInput as RNTextInput } from 'react-native';
 
 function useSecondsLeft(target: number) {
   const [now, setNow] = useState(Date.now());
@@ -32,7 +34,7 @@ export default function ResetCodeScreen() {
   const [error, setError] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<RNTextInput>(null);
   const resendIn = useSecondsLeft(sentAt + resendDelay * 1000);
   const expiresIn = useSecondsLeft(sentAt + validity * 60_000);
 

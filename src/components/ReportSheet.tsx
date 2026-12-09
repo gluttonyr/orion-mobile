@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Flag, X } from 'lucide-react-native';
 import { Palette, Radius, Spacing } from '@/constants/theme';
 import { boutiqueService } from '@/service/boutique.service';
 import { productsApi } from '@/features/products/api';
 import { Button } from '@/components/ui';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 type ReportTarget = { type: 'store' | 'product'; id: number; name: string };
 
@@ -39,7 +40,7 @@ export function ReportSheet({ target }: { target: ReportTarget }) {
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <View style={styles.icon}><Flag size={18} color={Palette.primary[500]} /></View>
-            <View style={styles.flex}><Text style={styles.eyebrow}>MODÉRATION ORION</Text><Text style={styles.title}>Signaler {target.type === 'store' ? 'cette boutique' : 'ce produit'}</Text></View>
+            <View style={styles.flex}><Text style={styles.eyebrow}>Modération Orion</Text><Text style={styles.title}>Signaler {target.type === 'store' ? 'cette boutique' : 'ce produit'}</Text></View>
             <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={() => !saving && setVisible(false)} hitSlop={8}><X size={20} color={Palette.textSecondary} /></Pressable>
           </View>
           <Text style={styles.targetLabel}>{target.name}</Text>

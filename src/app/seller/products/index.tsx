@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Alert, ActivityIndicator,
-} from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useProducts } from "@/features/products/hooks";
@@ -15,6 +12,7 @@ import { Palette, Radius, Shadows, Spacing, Typography, BottomTabInset } from "@
 import { formatCurrency } from "@/lib/format";
 import { Button, Chip, EmptyState, PriceTag, ProductCard, StatTile, type ChipTone } from "@/components/ui";
 import { getSellingProductPrice } from "@/features/products/pricing";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 function statutTone(statut?: string): ChipTone {
   if (statut === "En stock") return "success";

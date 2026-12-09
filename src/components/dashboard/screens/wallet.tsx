@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import { ordersApi } from '@/features/orders/api';
 import { colors, radius, spacing } from '../theme';
 import { Woven } from '@/components/orion/Motifs';
+import { Text } from '@/components/ui/OrionText';
 
 type SellerRemise = {
   remiseId: number;
@@ -68,12 +69,12 @@ const styles = StyleSheet.create({
   withdrawButtonText: { color: '#3A0817', fontSize: 14, fontWeight: '800' },
   content: { padding: spacing.md, paddingBottom: 36, gap: spacing.sm },
   header: { marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   walletCard: { borderRadius: 22, padding: 22, paddingBottom: 28, gap: 8 },
   walletLabel: { color: '#F6DFE6', fontSize: 13, fontWeight: '700' },
   walletAmount: { color: 'white', fontWeight: '800', fontSize: 28, marginTop: 7 },
-  walletSubtext: { color: '#F7CBD5', fontSize: 12 },
+  walletSubtext: { color: '#F6DFE6', fontSize: 12 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md },
   sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' },
   refresh: { color: colors.burgundy, fontSize: 12, fontWeight: '800' },
@@ -86,5 +87,5 @@ const styles = StyleSheet.create({
   qrImage: { width: 240, height: 240 },
   button: { alignSelf: 'flex-start', backgroundColor: colors.burgundy, borderRadius: radius.sm, paddingHorizontal: 14, paddingVertical: 10 },
   buttonText: { color: 'white', fontSize: 12, fontWeight: '800' },
-  error: { color: '#A23B42', backgroundColor: '#F9E8E8', padding: 12, borderRadius: radius.sm, fontSize: 12 },
+  error: { color: '#A23B42', backgroundColor: '#F3E1E7', padding: 12, borderRadius: radius.sm, fontSize: 12 },
 });

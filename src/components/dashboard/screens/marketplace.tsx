@@ -1,6 +1,6 @@
 import { Heart, Search, ShoppingBag } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SectionHeader } from '../ui';
 import { colors, radius, spacing } from '../theme';
@@ -10,6 +10,7 @@ import { toDesignProduct } from '@/features/redesign/mappers';
 import { useCart } from '@/store/cart-store';
 import { useToast } from '@/store/toast-store';
 import { ui } from '@/constants/scheme';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 /** Marketplace du tableau de bord : vrais produits publiés (auparavant des données d'exemple). */
 export function MarketplaceScreen() {
@@ -106,8 +107,8 @@ function SectionTitle({ title }: { title: string }) {
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   searchBar: { height: 48, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, marginBottom: 14 },
   searchInput: { flex: 1, fontSize: 14, color: colors.ink },
   chips: { gap: 8, paddingBottom: 18 },
