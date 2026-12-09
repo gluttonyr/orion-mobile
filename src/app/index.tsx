@@ -26,7 +26,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DashboardLayout } from '@/components/dashboard/layout';
 import { DashboardHome } from '@/components/dashboard/screens/home';
@@ -106,6 +106,8 @@ function Logo({ light = false }: { light?: boolean }) {
 }
 
 function Header({ onSearch, onNotifications, onOpenProfile }: { onSearch: () => void; onNotifications: () => void; onOpenProfile: () => void }) {
+  const { user } = useAuth();
+  const router = useRouter();
   return (
     <View style={styles.header}>
       <Logo />
@@ -114,11 +116,13 @@ function Header({ onSearch, onNotifications, onOpenProfile }: { onSearch: () => 
         <Pressable style={styles.iconButton} onPress={onSearch}>
           <Search size={20} color={colors.ink} strokeWidth={1.8} />
         </Pressable>
-        <Pressable style={styles.iconButton} onPress={onNotifications}>
-          <Bell size={20} color={colors.ink} strokeWidth={1.8} />
-          <View style={styles.notificationDot} />
-        </Pressable>
-        <LiveAvatar size={36} onOfflinePress={onOpenProfile} />
+        {user ? <>
+          <Pressable style={styles.iconButton} onPress={onNotifications}>
+            <Bell size={20} color={colors.ink} strokeWidth={1.8} />
+            <View style={styles.notificationDot} />
+          </Pressable>
+          <LiveAvatar size={36} onOfflinePress={onOpenProfile} />
+        </> : <Pressable style={styles.loginPill} onPress={() => router.push('/login')} accessibilityRole="button"><UserRound size={16} color={ui.onBrand} /><Text style={styles.loginPillText}>Connexion</Text></Pressable>}
       </View>
     </View>
   );
@@ -170,7 +174,7 @@ function HomeScreen({ onTab, displayName, isSeller, onOpenProfile, onOpenOpportu
       <Woven style={styles.hero}>
         <Text style={styles.heroTitle}>Le marché d’ici, en ligne.</Text>
         <GoldBar />
-        <Text style={styles.heroSubtitle}>Bonjour {firstName}. Les produits des boutiques d’ici, payés par Mobile Money ; le vendeur est payé à la remise du colis.</Text>
+        <Text style={styles.heroSubtitle}>{firstName ? `Bonjour ${firstName}. ` : 'Bienvenue sur Orion. '}Les produits des boutiques d’ici, payés par Mobile Money ; le vendeur est payé à la remise du colis.</Text>
         {showcase.length ? <View style={styles.showcase}>{showcase.map((product, index) => <Pressable key={product.id} style={[styles.showcaseCard, index === 1 ? styles.showcaseMiddle : index === 0 ? styles.showcaseLeft : styles.showcaseRight]} onPress={() => openProduct(product.id)} accessibilityLabel={`Voir ${product.name}`}><Image source={{ uri: product.image }} style={styles.showcaseImage} /><MarketTag size="sm" style={styles.showcaseTag} textStyle={styles.showcaseTagText}>{product.price}</MarketTag></Pressable>)}</View>
           : heroImages.length ? <View style={styles.showcase}>{heroImages.map((image, index) => <View key={image} style={[styles.showcaseCard, styles.showcasePhoto, index === 1 ? styles.showcaseMiddle : index === 0 ? styles.showcaseLeft : styles.showcaseRight]}><Image source={{ uri: image }} style={[styles.showcaseImage, styles.showcaseImageContain]} /></View>)}</View> : null}
         <View style={styles.heroButtons}>
@@ -211,8 +215,8 @@ function HomeScreen({ onTab, displayName, isSeller, onOpenProfile, onOpenOpportu
         <Pressable style={styles.missionsButton} onPress={onOpenOpportunities}><Text style={styles.heroPrimaryText}>Voir les missions</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
       </Woven>
 
-      <SectionTitle title="Discussions récentes" action="Voir tout" onPress={onOpenMessages} />
-      {conversationsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 12 }} /> : conversations.length === 0 ? <Text style={styles.emptyNote}>Aucune discussion pour le moment.</Text> : conversations.slice(0, 3).map((conversation) => <Pressable key={conversation.id} style={styles.listCard} onPress={onOpenMessages}><View style={styles.opportunityIcon}><MessageCircle size={18} color={ui.brand} /></View><View style={styles.flex}><Text style={styles.cardTitle}>{conversation.userName}</Text><Text style={styles.cardSubtitle} numberOfLines={1}>{conversation.lastMessage}</Text></View><ChevronRight size={18} color={colors.muted} /></Pressable>)}
+      {firstName ? <><SectionTitle title="Discussions récentes" action="Voir tout" onPress={onOpenMessages} />
+      {conversationsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 12 }} /> : conversations.length === 0 ? <Text style={styles.emptyNote}>Aucune discussion pour le moment.</Text> : conversations.slice(0, 3).map((conversation) => <Pressable key={conversation.id} style={styles.listCard} onPress={onOpenMessages}><View style={styles.opportunityIcon}><MessageCircle size={18} color={ui.brand} /></View><View style={styles.flex}><Text style={styles.cardTitle}>{conversation.userName}</Text><Text style={styles.cardSubtitle} numberOfLines={1}>{conversation.lastMessage}</Text></View><ChevronRight size={18} color={colors.muted} /></Pressable>)}</> : null}
 
       <View style={styles.mediaRow}>
         <Pressable style={styles.mediaCard} onPress={() => onTab('live')}><View style={styles.doorIcon}><Radio size={20} color={ui.gold} /></View><Text style={styles.mediaTitle}>Orion en direct</Text><Text style={styles.cardSubtitle}>Ouvrir le Live Center</Text></Pressable>
@@ -261,6 +265,24 @@ function SupportLinks() {
   const links: [string, typeof Store, string][] = [['Centre d’aide', LifeBuoy, '/(client)/support/help'], ['Conditions d’utilisation', FileText, '/(client)/support/conditions'], ['À propos d’Orion', Info, '/(client)/support/about']];
   return <>{links.map(([label, IconComponent, href]) => <Pressable key={label} style={styles.profileMenu} onPress={() => router.push(href as any)}><View style={styles.profileMenuIcon}><IconComponent size={19} color={colors.burgundy} /></View><Text style={styles.profileMenuText}>{label}</Text><ChevronRight size={18} color={colors.muted} /></Pressable>)}</>;
 }
+/** Profil sans compte : on invite à se connecter ou à créer un compte, comme le bouton « Connexion » du site. */
+function GuestProfileScreen() {
+  const router = useRouter();
+  return <ScrollView contentContainerStyle={styles.scrollContent}>
+    <Woven style={styles.guestHero}>
+      <Text style={styles.heroTitle}>Rejoignez le marché d’ici.</Text>
+      <GoldBar />
+      <Text style={styles.heroSubtitle}>Un compte suffit pour commander, suivre vos achats, postuler aux missions ou ouvrir votre boutique.</Text>
+      <View style={styles.heroButtons}>
+        <Pressable style={styles.heroPrimaryButton} onPress={() => router.push('/login')}><Text style={styles.heroPrimaryText}>Se connecter</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
+        <Pressable style={styles.heroSecondaryButton} onPress={() => router.push('/register')}><Text style={styles.heroSecondaryText}>Créer un compte</Text></Pressable>
+      </View>
+    </Woven>
+    <SupportLinks />
+    <View style={styles.bottomSpace} />
+  </ScrollView>;
+}
+
 function ProfileScreen({ onTab, onDashboard, onLogout, displayName, isSeller }: { onTab: (tab: Tab) => void; onDashboard: () => void; onLogout: () => void; displayName: string; isSeller: boolean }) {
   return <ScrollView contentContainerStyle={styles.scrollContent}>
     <View style={styles.profileHeader}>
@@ -292,6 +314,7 @@ export default function Index() {
   const { width } = useWindowDimensions();
   const contentWidth = useMemo(() => Math.min(width, 480), [width]);
   const openClip = async () => {
+    if (!user) { router.push('/login'); return; }
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Accès à la galerie', 'Autorise Orion à accéder à tes vidéos pour créer un Short.');
@@ -336,7 +359,6 @@ export default function Index() {
   const goToPublicHome = () => { setTab('home'); setShowDashboard(false); };
 
   if (isLoading) return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={styles.loading}><ActivityIndicator color={colors.burgundy} size="large" /></View></SafeAreaView>;
-  if (!isAuthenticated) return <Redirect href="/login" />;
 
   if (showDashboard) {
     const isSeller = user?.role === 'COMMERCANT';
@@ -360,8 +382,8 @@ export default function Index() {
     return <SubscriptionProvider><WalletProvider><StoreProvider><SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><DashboardLayout active={dashScreen} onNavigate={setDashScreen} onHome={goToPublicHome} onExit={logoutFromDashboard}>{dashContent}</DashboardLayout></SafeAreaView></StoreProvider></WalletProvider></SubscriptionProvider>;
   }
 
-  const displayName = [user?.prenom, user?.nom].filter(Boolean).join(' ') || user?.email || 'Membre Orion';
-  const screen = tab === 'home' ? <HomeScreen onTab={setTab} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} onOpenProfile={() => setTab('profile')} onOpenOpportunities={() => router.push('/(client)/opportunities')} onViewOpportunity={(id) => router.push(`/(client)/opportunities/${id}` as any)} onOpenMessages={() => user?.role === 'COMMERCANT' ? openDashboard('messages') : router.push('/(client)/messages')} onOpenWallet={() => user?.role === 'COMMERCANT' ? openDashboard() : Alert.alert('Espace commerçant', 'Cette section est réservée aux comptes commerçants.')} /> : tab === 'shorts' ? <ShortsScreen refreshKey={shortRefreshKey} onCreate={() => { void openClip(); }} /> : tab === 'live' ? <LiveCenterScreen onCreateClip={openClip} onOpenProfile={() => setTab('profile')} /> : tab === 'marketplace' ? <MarketplaceScreen /> : <ProfileScreen onTab={setTab} onDashboard={openDashboard} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} />;
+  const displayName = user ? ([user.prenom, user.nom].filter(Boolean).join(' ') || user.email || 'Membre Orion') : '';
+  const screen = tab === 'home' ? <HomeScreen onTab={setTab} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} onOpenProfile={() => setTab('profile')} onOpenOpportunities={() => router.push('/(client)/opportunities')} onViewOpportunity={(id) => router.push(`/(client)/opportunities/${id}` as any)} onOpenMessages={() => !user ? router.push('/login') : user.role === 'COMMERCANT' ? openDashboard('messages') : router.push('/(client)/messages')} onOpenWallet={() => user?.role === 'COMMERCANT' ? openDashboard() : Alert.alert('Espace commerçant', 'Cette section est réservée aux comptes commerçants.')} /> : tab === 'shorts' ? <ShortsScreen refreshKey={shortRefreshKey} onCreate={() => { void openClip(); }} /> : tab === 'live' ? <LiveCenterScreen onCreateClip={openClip} onOpenProfile={() => setTab('profile')} /> : tab === 'marketplace' ? <MarketplaceScreen /> : !user ? <GuestProfileScreen /> : <ProfileScreen onTab={setTab} onDashboard={openDashboard} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} />;
   return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={[styles.app, dark && darkStyles.canvas, { maxWidth: contentWidth }]}>{screen}<View style={[styles.bottomNav, dark && darkStyles.bottomNav]}>{(() => {
   const tabs: { key: Tab; label: string; icon: typeof Home }[] = [{ key: 'home', label: 'Accueil', icon: Home }, { key: 'marketplace', label: 'Marché', icon: LayoutGrid }, { key: 'shorts', label: 'Shorts', icon: CirclePlay }, { key: 'live', label: 'Live', icon: Radio }, { key: 'profile', label: 'Profil', icon: UserRound }];
   const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={styles.navItem} onPress={() => setTab(item.key)} accessibilityRole="tab" accessibilityState={{ selected: active }} android_ripple={null}>{({ pressed }) => <><View style={[styles.navIconWrap, active && styles.navIconWrapActive, pressed && styles.navIconWrapPressed]}><Icon size={20} color={active ? colors.burgundy : colors.muted} strokeWidth={active ? 2.4 : 1.8} /></View><Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>{item.label}</Text></>}</Pressable>; };
@@ -370,6 +392,9 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
+  loginPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: ui.brand, paddingHorizontal: 14, paddingVertical: 9 },
+  loginPillText: { color: ui.onBrand, fontSize: 13, fontWeight: '800' },
+  guestHero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, marginTop: 16, marginBottom: 16 },
   safeArea: { flex: 1, backgroundColor: ui.canvas },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   app: { flex: 1, width: '100%', alignSelf: 'center', backgroundColor: ui.canvas },
