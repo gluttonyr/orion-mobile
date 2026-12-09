@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,6 +9,7 @@ import { supportService, type HelpCategory } from "@/features/support/content";
 import { SupportContact } from "@/features/support/SupportContact";
 import { ui } from "@/constants/scheme";
 import { GoldBar, MarketTag, Woven } from "@/components/orion/Motifs";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 /** Centre d'aide — équivalent mobile de /aide (questions gérées par l'admin sur le web). */
 export default function HelpScreen() {

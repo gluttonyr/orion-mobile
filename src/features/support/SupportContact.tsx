@@ -1,9 +1,10 @@
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Linking, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Radius, Spacing } from "@/constants/theme";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_WHATSAPP_URL } from "./content";
 import { ui } from "@/constants/scheme";
 import { Woven } from "@/components/orion/Motifs";
+import { Text } from '@/components/ui/OrionText';
 
 export function SupportContact({ title, copy, secondary }: { title: string; copy: string; secondary?: { label: string; onPress: () => void } }) {
   return (

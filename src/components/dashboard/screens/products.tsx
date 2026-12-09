@@ -1,6 +1,6 @@
-﻿import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react-native';
+import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { FormField, FormSelect } from '../form';
 import { EmptyState, SectionHeader, StatusBadge } from '../ui';
@@ -14,6 +14,7 @@ import type { Categorie } from '@/model/model';
 import { useAuth } from '@/features/auth/hooks';
 import { uploadedImageUrl } from '@/features/redesign/mappers';
 import { useToast } from '@/store/toast-store';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 export function ProductsScreen() {
   const { user } = useAuth();
@@ -310,8 +311,8 @@ function ProductDetailModal({
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   primaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.burgundy, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.md },
   primaryBtnText: { color: 'white', fontSize: 12, fontWeight: '800' },
   searchBar: { height: 48, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, marginBottom: 14 },

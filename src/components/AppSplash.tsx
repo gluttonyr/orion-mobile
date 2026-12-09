@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { OrionLogo } from "@/components/OrionLogo";
 import { useAuth } from "@/features/auth/hooks";
+import { Text } from '@/components/ui/OrionText';
 
 // Garde l'écran natif affiché jusqu'à ce que notre écran animé prenne le relais (pas de flash blanc).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -51,7 +52,7 @@ export function AppSplash() {
         <Text style={styles.name}>ORION</Text>
         <Text style={styles.tagline}>Développez votre commerce.{"\n"}Saisissez les opportunités.</Text>
       </Animated.View>
-      <Animated.Text style={[styles.footer, { opacity: contentOpacity }]}>MARKETPLACE AFRICAINE</Animated.Text>
+      <Animated.Text style={[styles.footer, { opacity: contentOpacity }]}>Commerce · Opportunités</Animated.Text>
     </Animated.View>
   );
 }
@@ -64,5 +65,5 @@ const styles = StyleSheet.create({
   texts: { alignItems: "center", marginTop: 26 },
   name: { color: "#FFF5E8", fontSize: 30, fontWeight: "700", letterSpacing: 10, marginLeft: 10 },
   tagline: { marginTop: 12, color: "rgba(255,245,232,0.72)", fontSize: 13, lineHeight: 19, textAlign: "center" },
-  footer: { position: "absolute", bottom: 54, color: "#EAC494", fontSize: 10, fontWeight: "800", letterSpacing: 2.4 },
+  footer: { position: "absolute", bottom: 54, color: "#E8A93A", fontSize: 10, fontWeight: "800", letterSpacing: 2.4 },
 });

@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleAlert, Info, X } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/OrionText';
 
 type ToastKind = 'success' | 'error' | 'info';
 type ToastValue = { message: string; kind: ToastKind; id: number } | null;

@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useCart } from "@/store/cart-store";
@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/format";
 import { Button, Card, EmptyState } from "@/components/ui";
 import { ui } from "@/constants/scheme";
 import { MarketTag } from "@/components/orion/Motifs";
+import { Text } from '@/components/ui/OrionText';
 
 export default function CartScreen() {
   const router = useRouter();

@@ -1,7 +1,8 @@
 import { ChevronRight } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, spacing } from './theme';
 import { useThemeMode } from '@/store/theme-mode';
+import { Text } from '@/components/ui/OrionText';
 
 export function SectionHeader({
   title,
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     marginTop: spacing.xs,
   },
-  title: { color: colors.ink, fontSize: 16, fontWeight: '700' },
+  title: { color: colors.burgundy, fontSize: 17, fontWeight: '800' },
   action: { color: colors.burgundy, fontSize: 12, fontWeight: '700' },
   badge: {
     flexDirection: 'row',
@@ -131,16 +132,16 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
     paddingHorizontal: 24,
   },
-  emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  emptyTitle: { color: colors.burgundy, fontSize: 17, fontWeight: '800', marginBottom: 6 },
   emptyMessage: { color: colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 20 },
   emptyBtn: {
     marginTop: 18,
     backgroundColor: colors.burgundy,
     paddingHorizontal: 22,
     paddingVertical: 12,
-    borderRadius: radius.md,
+    borderRadius: 999,
   },
-  emptyBtnText: { color: 'white', fontWeight: '700', fontSize: 13 },
+  emptyBtnText: { color: 'white', fontWeight: '800', fontSize: 14 },
   rowCard: {
     flexDirection: 'row',
     alignItems: 'center',

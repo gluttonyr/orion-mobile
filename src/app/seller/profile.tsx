@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Image, Alert,
-} from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -13,6 +10,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { Palette, Radius, Shadows, Spacing, BottomTabInset } from "@/constants/theme";
 import { formatCurrency } from "@/lib/format";
 import { Button, Card, Chip, Input } from "@/components/ui";
+import { Text } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
 const DEFAULT_FORM = {
   fullName: "Amadou Diallo",
@@ -74,7 +73,7 @@ export default function SellerProfileScreen() {
       />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BottomTabInset }}>
 
-        <LinearGradient colors={Palette.brandGradient} style={styles.profileHero}>
+        <Woven>
           <View style={styles.avatarContainer}>
             {profileImage ? (
               <Image source={{ uri: profileImage }} style={styles.avatar} />
@@ -98,7 +97,7 @@ export default function SellerProfileScreen() {
               <View style={styles.badge}><Text style={styles.badgeText}>⭐ 4.8/5</Text></View>
             </View>
           </View>
-        </LinearGradient>
+        </Woven>
 
         {isEditing && (
           <View style={styles.editingBanner}>

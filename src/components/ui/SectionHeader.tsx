@@ -1,6 +1,7 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Spacing, Typography } from '@/constants/theme';
+import { Text } from '@/components/ui/OrionText';
 
 interface SectionHeaderProps {
   title: string;
@@ -38,8 +39,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: Typography.h2.fontSize,
-    fontWeight: Typography.h2.fontWeight,
-    color: Palette.text,
+    fontWeight: '800',
+    color: Palette.primary[500],
   },
   subtitle: {
     fontSize: Typography.bodySmall.fontSize,

@@ -1,6 +1,7 @@
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import { type StyleProp, type TextStyle } from 'react-native';
 import { Palette } from '@/constants/theme';
 import { formatCurrency } from '@/lib/format';
+import { Text } from '@/components/ui/OrionText';
 
 interface PriceTagProps {
   amount: number;

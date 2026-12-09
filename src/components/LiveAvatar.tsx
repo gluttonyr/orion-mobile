@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/features/auth/hooks';
 import { useLiveSession } from '@/features/live/LiveContext';
 import { uploadedImageUrl } from '@/features/redesign/mappers';
+import { Text } from '@/components/ui/OrionText';
 
 export function LiveAvatar({ size = 36, onOfflinePress }: { size?: number; onOfflinePress?: () => void }) {
   const { user } = useAuth();

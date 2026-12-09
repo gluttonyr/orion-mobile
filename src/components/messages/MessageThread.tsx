@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Palette, Radius, Shadows, Spacing } from "@/constants/theme";
 import { Avatar } from "@/components/ui";
 import type { ChatMessage, ConversationItem } from "@/features/messages/hooks";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 interface MessageThreadProps {
   conversation: ConversationItem;

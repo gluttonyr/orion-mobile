@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react-native';
 import { useAuth } from '@/features/auth/hooks';
 import { AuthHeader } from '@/features/auth/AuthHeader';
 import { useToast } from '@/store/toast-store';
 import { ui } from '@/constants/scheme';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 const colors = { burgundy: ui.brand, burgundyDark: ui.brandDark, ink: ui.ink, muted: ui.muted, line: ui.line, white: '#FFFFFF', card: ui.surfaceWarm, field: ui.field, canvas: ui.canvas };
 
@@ -85,7 +86,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.canvas },
   container: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, justifyContent: 'center' },
-  formCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, padding: 20, marginTop: -18, elevation: 5, shadowColor: '#421D24', shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 7 } },
+  formCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, padding: 20, marginTop: -18, elevation: 5, shadowColor: '#3A0817', shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 7 } },
   formTitle: { color: colors.burgundy, fontSize: 22, fontWeight: '800' },
   formSubtitle: { color: colors.muted, fontSize: 12, marginTop: 5, marginBottom: 20 },
   label: { color: colors.ink, fontSize: 12, fontWeight: '700', marginBottom: 7, marginTop: 12 },

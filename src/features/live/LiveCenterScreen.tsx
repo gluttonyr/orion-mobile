@@ -1,8 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Check, ExternalLink, Package, Radio, Sparkles, Video, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LiveAvatar } from '@/components/LiveAvatar';
 import { useAuth } from '@/features/auth/hooks';
 import { useLiveSession } from '@/features/live/LiveContext';
@@ -12,8 +11,10 @@ import { boutiqueService } from '@/service/boutique.service';
 import { UserRole, type Boutique, type produits } from '@/model/model';
 import { getSellingProductPrice } from '@/features/products/pricing';
 import { pick, ui } from '@/constants/scheme';
+import { Text, TextInput } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
-const colors = { ink: ui.ink, muted: ui.muted, line: ui.line, burgundy: pick('#8B0A24', '#D1416B'), soft: ui.brandSoft, navy: '#07121E', white: '#FFFFFF', green: pick('#147A57', '#4FBF8A'), surface: ui.surface };
+const colors = { ink: ui.ink, muted: ui.muted, line: ui.line, burgundy: pick('#8A1538', '#D1416B'), soft: ui.brandSoft, navy: '#07121E', white: '#FFFFFF', green: pick('#147A57', '#4FBF8A'), surface: ui.surface };
 const webUrl = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/$/, '');
 
 export function LiveCenterScreen({ onCreateClip, onOpenProfile }: { onCreateClip: () => void; onOpenProfile: () => void }) {
@@ -103,13 +104,13 @@ export function LiveCenterScreen({ onCreateClip, onOpenProfile }: { onCreateClip
     <View style={styles.header}><View style={{ flex: 1 }}><Text style={styles.title}>Live Center</Text><Text style={styles.subtitle}>Prépare tes liens et redirige tes clients</Text></View><LiveAvatar size={42} onOfflinePress={onOpenProfile} /></View>
     {sessionError ? <Text style={styles.error}>{sessionError}</Text> : null}
     {!ready ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 10 }} /> : null}
-    <View style={styles.statusCard}><LinearGradient colors={[colors.navy, '#102A3D']} style={styles.statusInner}>
+    <View style={styles.statusCard}><Woven style={styles.statusInner}>
       <View style={styles.statusTop}><View style={styles.liveFlag}><View style={[styles.dot, !session && styles.offDot]} /><Text style={styles.liveFlagText}>{session ? 'LIVE EN COURS' : 'AUCUN LIVE EN COURS'}</Text></View><Text style={styles.platform}>TikTok</Text></View>
       <Text style={styles.statusTitle}>{session ? 'Ton Live TikTok est actif' : 'Lance ton Live TikTok'}</Text>
       <Text style={styles.statusDescription}>{session ? `Depuis ${elapsedMinutes} min · ${session.boutique?.nom ?? 'ta boutique'} · démarré le ${new Date(session.startedAt).toLocaleString('fr-FR')}` : 'Colle le lien de ton Live pour le partager depuis Orion.'}</Text>
       {session ? <Pressable style={styles.openTikTok} onPress={() => { void Linking.openURL(session.tiktokUrl).catch(() => Alert.alert('Ouverture impossible', 'Vérifie le lien TikTok enregistré.')); }}><ExternalLink size={16} color={colors.white} /><Text style={styles.openTikTokText}>Ouvrir le Live TikTok</Text></Pressable> : null}
       {session ? <View style={styles.resultsRow}><View><Text style={styles.resultValue}>{session.results?.visits ?? 0}</Text><Text style={styles.resultLabel}>visites</Text></View><View><Text style={styles.resultValue}>{session.results?.orders ?? 0}</Text><Text style={styles.resultLabel}>commandes payées</Text></View><View><Text style={styles.resultValue}>{formatFcfa(session.results?.revenue ?? 0)}</Text><Text style={styles.resultLabel}>chiffre d’affaires</Text></View></View> : null}
-    </LinearGradient></View>
+    </Woven></View>
 
     {canManageLive && session ? <Pressable style={styles.finishButton} onPress={confirmFinish}><Text style={styles.finishText}>J’ai terminé mon Live</Text></Pressable> : canManageLive ? <Pressable style={styles.startButton} onPress={() => setStartVisible(true)}><Radio size={18} color={colors.white} /><Text style={styles.startButtonText}>Ajouter le lien de mon Live TikTok</Text></Pressable> : <Text style={styles.empty}>Connecte-toi avec un compte commerçant pour gérer un Live.</Text>}
 
@@ -154,9 +155,9 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E14D67' },
   offDot: { backgroundColor: '#84919B' },
   liveFlagText: { color: '#F1A5B4', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
-  platform: { color: '#B8CCD9', fontSize: 11, fontWeight: '700' },
+  platform: { color: '#F6DFE6', fontSize: 11, fontWeight: '700' },
   statusTitle: { color: colors.white, fontSize: 20, fontWeight: '800', marginTop: 22 },
-  statusDescription: { color: '#B8CCD9', fontSize: 11, lineHeight: 17, marginTop: 6 },
+  statusDescription: { color: '#F6DFE6', fontSize: 11, lineHeight: 17, marginTop: 6 },
   openTikTok: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', marginTop: 15, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 12, paddingVertical: 9 },
   openTikTokText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   startButton: { minHeight: 48, borderRadius: 13, backgroundColor: colors.burgundy, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, paddingHorizontal: 13 },
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   error: { color: colors.burgundy, backgroundColor: colors.soft, borderRadius: 10, padding: 10, fontSize: 11, marginBottom: 10 },
   resultsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.16)', paddingTop: 14 },
   resultValue: { color: colors.white, fontSize: 14, fontWeight: '800' },
-  resultLabel: { color: '#B8CCD9', fontSize: 9, marginTop: 3 },
+  resultLabel: { color: '#F6DFE6', fontSize: 9, marginTop: 3 },
   productRow: { minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 9, marginTop: 10 },
   productImage: { width: 58, height: 62, borderRadius: 10, backgroundColor: colors.soft },
   imageFallback: { alignItems: 'center', justifyContent: 'center' },

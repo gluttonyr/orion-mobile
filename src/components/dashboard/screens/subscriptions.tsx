@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Check, RefreshCw, ShieldCheck } from "lucide-react-native";
 import { useSubscription } from "@/features/seller/subscription-context";
 import { Palette, Radius, Spacing } from "@/constants/theme";
+import { Text } from '@/components/ui/OrionText';
 
 export function SubscriptionsScreen() {
   const { subscription, usage, loading, error, refresh } = useSubscription();
@@ -10,7 +11,7 @@ export function SubscriptionsScreen() {
       <View style={styles.heading}><Text style={styles.title}>Abonnement</Text><Text style={styles.subtitle}>Votre offre active et ses limites.</Text></View>
       {loading ? <Text style={styles.muted}>Chargement de votre abonnement…</Text> : error ? <View style={styles.card}><Text style={styles.error}>{error}</Text><Pressable onPress={() => void refresh()} style={styles.refresh}><RefreshCw size={16} color={Palette.primary[700]} /><Text style={styles.refreshText}>Réessayer</Text></Pressable></View> : (
         <View style={styles.card}>
-          <View style={styles.planHeader}><View style={styles.icon}><ShieldCheck size={22} color={Palette.primary[700]} /></View><View style={styles.flex}><Text style={styles.eyebrow}>FORFAIT ACTIF</Text><Text style={styles.planName}>{subscription?.titre ?? "Standard"}</Text></View><Text style={styles.badge}>GRATUIT</Text></View>
+          <View style={styles.planHeader}><View style={styles.icon}><ShieldCheck size={22} color={Palette.primary[700]} /></View><View style={styles.flex}><Text style={styles.eyebrow}>Forfait actif</Text><Text style={styles.planName}>{subscription?.titre ?? "Standard"}</Text></View><Text style={styles.badge}>Gratuit</Text></View>
           <Text style={styles.description}>Offre de lancement. Toutes les fonctions essentielles pour lancer votre boutique.</Text>
           <View style={styles.line}><Check size={16} color={Palette.success.base} /><Text style={styles.feature}>1 boutique gérable</Text><Text style={styles.count}>{usage?.boutiques ?? 0}/1</Text></View>
           <View style={styles.line}><Check size={16} color={Palette.success.base} /><Text style={styles.feature}>Jusqu’à 40 produits</Text><Text style={styles.count}>{usage?.produits ?? 0}/40</Text></View>

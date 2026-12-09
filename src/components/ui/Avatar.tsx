@@ -1,5 +1,6 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Palette } from '@/constants/theme';
+import { Text } from '@/components/ui/OrionText';
 
 interface AvatarProps {
   initials: string;

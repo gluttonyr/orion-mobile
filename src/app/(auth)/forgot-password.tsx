@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, LockKeyhole, Mail } from "lucide-react-native";
 import { AuthHeader } from "@/features/auth/AuthHeader";
@@ -7,6 +7,7 @@ import { apiErrorMessage, passwordResetApi } from "@/features/auth/password-rese
 import { resetColors as colors, resetStyles as styles } from "@/features/auth/reset-styles";
 import { useToast } from "@/store/toast-store";
 import { ResetProgress } from "@/features/auth/ResetProgress";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 /** Étape 1 — adresse e-mail (équivalent de /mot-de-passe-oublie sur le web). */
 export default function ForgotPasswordScreen() {

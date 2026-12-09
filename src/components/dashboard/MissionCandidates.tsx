@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Check, MessageCircle, X } from 'lucide-react-native';
 import { colors, radius } from './theme';
 import { mission, type MissionCandidate } from '@/service/mission.service';
+import { Text } from '@/components/ui/OrionText';
 
 const isAccepted = (status: string) => ['acceptee', 'acceptée', 'accepté'].includes(status);
 const isRefused = (status: string) => ['refusee', 'refusée', 'refusé'].includes(status);

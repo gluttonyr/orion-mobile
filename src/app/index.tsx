@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   Bell,
   ArrowRight,
@@ -26,19 +25,7 @@ import {
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DashboardLayout } from '@/components/dashboard/layout';
@@ -86,6 +73,7 @@ import { pick, ui } from '@/constants/scheme';
 import { BogolanBand, GoldBar, MarketTag, PagneStrip, Woven } from '@/components/orion/Motifs';
 import { boutiqueService } from '@/service/boutique.service';
 import type { Boutique } from '@/model/model';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 const colors = {
   ink: ui.ink,
@@ -96,7 +84,7 @@ const colors = {
   burgundyDark: ui.brandDark,
   burgundySoft: ui.brandSoft,
   green: pick('#147A57', '#4FBF8A'),
-  gold: pick('#C88728', '#E0A84B'),
+  gold: pick('#E8A93A', '#E0A84B'),
   navy: '#07121E',
   surface: ui.surface,
   canvas: ui.canvas,
@@ -280,7 +268,7 @@ function ProfileScreen({ onTab, onDashboard, onLogout, displayName, isSeller }: 
       <View style={styles.flex}><Text style={styles.profileName}>{displayName}</Text><Text style={styles.profileRole}>{isSeller ? 'Commerçant Orion' : 'Membre Orion'}</Text><Text style={styles.cardSubtitle}>Compte connecté</Text></View>
       <Pressable style={styles.iconButton} onPress={onLogout}><Text style={styles.cardSubtitle}>Quitter</Text></Pressable>
     </View>
-    <LinearGradient colors={[colors.burgundy, colors.burgundyDark]} style={styles.profileBanner}><Text style={styles.profileBannerEyebrow}>VOTRE ÉCOSYSTÈME</Text><Text style={styles.profileBannerTitle}>Créez une fois.{ '\n' }Vendez partout.</Text><Text style={styles.profileBannerText}>Boutique · Shorts · Live · Clients</Text></LinearGradient>
+    <Woven style={styles.profileBanner}><Text style={styles.profileBannerEyebrow}>Votre écosystème</Text><Text style={styles.profileBannerTitle}>Créez une fois.{ '\n' }Vendez partout.</Text><Text style={styles.profileBannerText}>Boutique · Shorts · Live · Clients</Text></Woven>
     <Pressable style={styles.dashboardCta} onPress={onDashboard}><Store size={19} color="white" /><Text style={styles.dashboardCtaText}>{isSeller ? 'Dashboard commerçant' : 'Mon espace personnel'}</Text><ChevronRight size={18} color="white" /></Pressable>
     {[['Marketplace', LayoutGrid, 'marketplace'], ['Mes Shorts', CirclePlay, 'shorts'], ['Live Center', Radio, 'live']].map(([label, Icon, tab]) => { const IconComponent = Icon as typeof Store; return <Pressable key={label as string} style={styles.profileMenu} onPress={() => onTab(tab as Tab)}><View style={styles.profileMenuIcon}><IconComponent size={19} color={colors.burgundy} /></View><Text style={styles.profileMenuText}>{label as string}</Text><ChevronRight size={18} color={colors.muted} /></Pressable>; })}
     <SupportLinks />
@@ -395,7 +383,7 @@ const styles = StyleSheet.create({
   iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   notificationDot: { position: 'absolute', top: 8, right: 8, width: 6, height: 6, backgroundColor: colors.burgundy, borderRadius: 3, borderWidth: 1, borderColor: 'white' },
   storefrontHero: { minHeight: 326, borderRadius: 23, paddingHorizontal: 19, paddingTop: 20, paddingBottom: 17, marginTop: 10, marginBottom: 15, overflow: 'hidden', justifyContent: 'space-between' },
-  heroEyebrow: { color: '#F0D39F', fontSize: 9, fontWeight: '800', letterSpacing: 1, maxWidth: '80%' },
+  heroEyebrow: { color: '#E8A93A', fontSize: 9, fontWeight: '800', maxWidth: '80%' },
   heroOrnament: { position: 'absolute', top: -30, right: -25, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.035)', alignItems: 'center', justifyContent: 'center' },
   heroOrnamentOuter: { width: 108, height: 108, borderWidth: 1, borderColor: 'rgba(240,211,159,0.48)', transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
   heroOrnamentInner: { width: 66, height: 66, borderWidth: 1, borderColor: 'rgba(240,211,159,0.4)' },
@@ -423,13 +411,13 @@ const styles = StyleSheet.create({
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#8A1538', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: 'white', fontWeight: '700', fontSize: 11 },
   greetingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 18 },
-  eyebrow: { color: colors.muted, letterSpacing: 1.4, fontSize: 10, fontWeight: '600', marginBottom: 7 },
+  eyebrow: { color: colors.muted, fontSize: 10, fontWeight: '600', marginBottom: 7 },
   greeting: { color: colors.ink, fontSize: 25, fontWeight: '700', letterSpacing: -0.5 },
   subtle: { color: colors.muted, fontSize: 13, marginTop: 4 },
   createMini: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.burgundy, alignItems: 'center', justifyContent: 'center', shadowColor: colors.burgundy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
   walletCard: { borderRadius: 18, padding: 18, marginBottom: 18 },
   walletTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  walletLabel: { color: '#F7CBD5', fontSize: 10, letterSpacing: 1.1, fontWeight: '700' },
+  walletLabel: { color: '#F6DFE6', fontSize: 10, fontWeight: '700' },
   walletAmount: { color: 'white', fontWeight: '800', fontSize: 24, marginTop: 14, letterSpacing: -0.5 },
   walletFooter: { borderTopColor: 'rgba(255,255,255,0.25)', borderTopWidth: 1, marginTop: 18, paddingTop: 13, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   walletLink: { color: 'white', fontSize: 12, fontWeight: '600' },
@@ -484,7 +472,7 @@ const styles = StyleSheet.create({
   screenTitle: { color: colors.ink, fontSize: 25, fontWeight: '800', letterSpacing: -0.5 },
   screenSubtitle: { color: colors.muted, fontSize: 12, marginTop: 4 },
   discoveryBanner: { backgroundColor: colors.burgundySoft, borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
-  bannerEyebrow: { color: colors.burgundy, fontSize: 9, letterSpacing: 1, fontWeight: '800' },
+  bannerEyebrow: { color: colors.burgundy, fontSize: 9, fontWeight: '800' },
   bannerTitle: { color: colors.ink, fontSize: 16, fontWeight: '800', marginTop: 7 },
   bannerText: { color: colors.muted, fontSize: 11, marginTop: 3, maxWidth: 240 },
   shortsContent: { paddingHorizontal: 20, paddingBottom: 110 },
@@ -496,7 +484,7 @@ const styles = StyleSheet.create({
   creatorAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: ui.surface, alignItems: 'center', justifyContent: 'center' },
   creatorInitial: { color: colors.burgundy, fontWeight: '800', fontSize: 12 },
   creatorName: { color: 'white', fontSize: 12, fontWeight: '700' },
-  verified: { color: '#F7CBD5', fontSize: 13, fontWeight: '800' },
+  verified: { color: '#F6DFE6', fontSize: 13, fontWeight: '800' },
   shortVisualBottom: { paddingRight: 50 },
   shortTitle: { color: 'white', fontSize: 22, lineHeight: 27, fontWeight: '800' },
   shortPrice: { color: 'white', fontSize: 17, fontWeight: '800', marginTop: 7 },
@@ -521,12 +509,12 @@ const styles = StyleSheet.create({
   onAir: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   onAirDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E14D67' },
   onAirText: { color: '#F1A5B4', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  platform: { color: '#B8CCD9', fontSize: 11, fontWeight: '700' },
+  platform: { color: '#F6DFE6', fontSize: 11, fontWeight: '700' },
   liveTitle: { color: 'white', fontSize: 21, fontWeight: '800', marginTop: 22 },
-  liveMeta: { color: '#B8CCD9', fontSize: 11, marginTop: 5 },
+  liveMeta: { color: '#F6DFE6', fontSize: 11, marginTop: 5 },
   liveStats: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.16)', marginTop: 21, paddingTop: 16, flexDirection: 'row', gap: 35 },
   liveStatValue: { color: 'white', fontSize: 17, fontWeight: '800' },
-  liveStatLabel: { color: '#B8CCD9', fontSize: 10, marginTop: 4 },
+  liveStatLabel: { color: '#F6DFE6', fontSize: 10, marginTop: 4 },
   currentProduct: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 10, marginBottom: 17 },
   currentProductImage: { width: 70, height: 74, borderRadius: 11, marginRight: 11 },
   productLiveLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -574,9 +562,9 @@ const styles = StyleSheet.create({
   profileRole: { color: colors.burgundy, fontSize: 11, fontWeight: '700' },
   check: { width: 15, height: 15, borderRadius: 8, backgroundColor: colors.burgundy, color: 'white', textAlign: 'center', fontSize: 10, fontWeight: '800' },
   profileBanner: { borderRadius: 19, padding: 20, marginVertical: 10 },
-  profileBannerEyebrow: { color: '#F7CBD5', fontSize: 9, letterSpacing: 1.1, fontWeight: '800' },
+  profileBannerEyebrow: { color: '#F6DFE6', fontSize: 9, fontWeight: '800' },
   profileBannerTitle: { color: 'white', fontSize: 23, fontWeight: '800', marginTop: 12, lineHeight: 27 },
-  profileBannerText: { color: '#F7CBD5', fontSize: 11, marginTop: 14 },
+  profileBannerText: { color: '#F6DFE6', fontSize: 11, marginTop: 14 },
   profileMenu: { height: 61, borderBottomWidth: 1, borderBottomColor: colors.line, flexDirection: 'row', alignItems: 'center' },
   profileMenuIcon: { width: 35, height: 35, borderRadius: 11, backgroundColor: colors.burgundySoft, alignItems: 'center', justifyContent: 'center', marginRight: 11 },
   profileMenuText: { color: colors.ink, fontSize: 13, fontWeight: '600', flex: 1 },

@@ -7,7 +7,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, radius, spacing } from '../theme';
 import { type DashboardScreen } from '../shared';
 import { SectionHeader } from '../ui';
@@ -21,6 +21,7 @@ import { useState, useEffect } from 'react';
 import { useThemeMode } from '@/store/theme-mode';
 import { ui } from '@/constants/scheme';
 import { Woven } from '@/components/orion/Motifs';
+import { Text } from '@/components/ui/OrionText';
 
 export function DashboardHome({ onNavigate }: { onNavigate: (s: DashboardScreen) => void }) {
   const { mode } = useThemeMode();
@@ -146,9 +147,9 @@ export function DashboardHome({ onNavigate }: { onNavigate: (s: DashboardScreen)
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  eyebrow: { color: colors.muted, letterSpacing: 1.4, fontSize: 10, fontWeight: '600', marginBottom: 6 },
-  title: { color: colors.ink, fontSize: 25, fontWeight: '800', letterSpacing: -0.5 },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  eyebrow: { color: colors.muted, fontSize: 10, fontWeight: '600', marginBottom: 6 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   createBtn: {
     width: 44,
     height: 44,

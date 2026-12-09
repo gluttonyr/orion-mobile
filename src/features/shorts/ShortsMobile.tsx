@@ -3,26 +3,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { ArrowLeft, Check, Heart, MapPin, MessageCircle, Play, Plus, Send, Share2, ShoppingBag, Store, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Linking,
-  Modal,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-  type ViewToken,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ViewToken } from 'react-native';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import type { Boutique, produits, Short, ShortAuthor, ShortComment, ShortCreatorProfile } from '@/model/model';
 import { getSellingProductPrice } from '@/features/products/pricing';
@@ -33,9 +14,10 @@ import { formatFcfa, uploadedImageUrl } from '@/features/redesign/mappers';
 import { useAuth } from '@/features/auth/hooks';
 import { liveService, type PublicLiveSession } from '@/features/live/live.service';
 import { pick, ui } from '@/constants/scheme';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 const colors = {
-  ink: ui.ink, muted: ui.muted, line: ui.line, burgundy: pick('#8B0A24', '#D1416B'),
+  ink: ui.ink, muted: ui.muted, line: ui.line, burgundy: pick('#8A1538', '#D1416B'),
   burgundyDark: pick('#6E071D', '#A82B52'), burgundySoft: ui.brandSoft, navy: '#07121E', white: '#FFFFFF', surface: ui.surface,
 };
 
@@ -142,7 +124,7 @@ export function ShortsFeed({ refreshKey, onCreate }: { refreshKey: number; onCre
         removeClippedSubviews
         ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.white} style={{ padding: 15 }} /> : null}
       />
-      <View pointerEvents="none" style={styles.feedHeading}><Text style={styles.feedHeadingText}>SHORTS</Text></View>
+      <View pointerEvents="none" style={styles.feedHeading}><Text style={styles.feedHeadingText}>Shorts</Text></View>
       {/* Publication toujours accessible, même quand le fil contient déjà des vidéos. */}
       <Pressable
         style={({ pressed }) => [styles.feedPublish, pressed && styles.feedPublishPressed]}
@@ -273,7 +255,7 @@ function ShortCard({ item, active, pageHeight, onOpenCreator }: { item: Short; a
       <Pressable style={StyleSheet.absoluteFill} onPress={togglePlayback} />
       {!playing ? <View pointerEvents="none" style={styles.pausedBadge}><Play size={25} color={colors.white} fill={colors.white} /></View> : null}
       <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.30)', 'transparent', 'rgba(0,0,0,0.72)']} locations={[0, 0.42, 1]} style={StyleSheet.absoluteFill} />
-      <View style={styles.shortTop}><Text style={styles.shortBadge}>ORION · SHORT</Text></View>
+      <View style={styles.shortTop}><Text style={styles.shortBadge}>Orion · Short</Text></View>
       <View style={styles.shortBottom}>
         <View style={styles.shortTextBlock}>
           <Text style={styles.creatorName}>@{authorName}</Text>

@@ -1,10 +1,7 @@
 import { useState } from "react";
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert,
-} from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useStore } from "@/features/seller/boutique-context";
 import { boutiqueService } from "@/service/boutique.service";
 import { useImage } from "@/store/image-store";
@@ -12,6 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/AppHeader";
 import { Palette, Radius, Shadows, Spacing, BottomTabInset } from "@/constants/theme";
 import { Chip, EmptyState } from "@/components/ui";
+import { Text } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
 export default function ShopScreen() {
   const router = useRouter();
@@ -54,13 +53,13 @@ export default function ShopScreen() {
 
         {/* Active Store Banner */}
         {activeStore && (
-          <LinearGradient colors={Palette.brandGradient} style={styles.activeBanner}>
+          <Woven style={styles.activeBanner}>
             <Ionicons name="storefront" size={22} color={Palette.onPrimary} />
             <View style={styles.activeBannerText}>
               <Text style={styles.activeBannerLabel}>Boutique active</Text>
               <Text style={styles.activeBannerName}>{activeStore.nom}</Text>
             </View>
-          </LinearGradient>
+          </Woven>
         )}
 
         {/* Stores List */}

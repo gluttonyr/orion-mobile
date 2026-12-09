@@ -1,8 +1,7 @@
 import { BriefcaseBusiness, CheckCircle2, ChevronRight, Clock3, MessageCircle, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-react-native';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useMemo, useState } from 'react';
 import { buildClientDashboardStats } from '@/features/orders/client-stats';
-import { LinearGradient } from 'expo-linear-gradient';
 import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/features/auth/hooks';
@@ -12,6 +11,8 @@ import { formatFcfa } from '@/features/redesign/mappers';
 import type { DashboardScreen } from '../shared';
 import { colors, radius, spacing } from '../theme';
 import { ordersApi } from '@/features/orders/api';
+import { Text } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
 export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: DashboardScreen) => void }) {
   const { user } = useAuth();
@@ -23,12 +24,12 @@ export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: Dashb
   const loading = ordersLoading || applicationsLoading || opportunitiesLoading;
   const firstName = user?.prenom || 'Bienvenue';
   return <View style={styles.container}>
-    <LinearGradient colors={['#811633', '#5D0E28']} style={styles.hero}>
-      <Text style={styles.eyebrow}>VOTRE ESPACE PERSONNEL</Text>
+    <Woven style={styles.hero}>
+      <Text style={styles.eyebrow}>Votre espace personnel</Text>
       <Text style={styles.heroTitle}>Bonjour, {firstName}</Text>
       <Text style={styles.heroCopy}>Retrouvez vos achats, vos candidatures et vos conversations au même endroit.</Text>
       <View style={styles.heroOrnament}><View /></View>
-    </LinearGradient>
+    </Woven>
     <View style={styles.metrics}>
       <View style={styles.metricCard}><View style={styles.metricIcon}><Wallet size={19} color={colors.burgundy} /></View><Text style={styles.metricLabel}>Total dépensé</Text><Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>{loading ? '…' : formatFcfa(stats.totalSpent)}</Text><Text style={styles.metricHint}>Achats payés sur Orion</Text></View>
       <Pressable style={styles.metricCard} onPress={() => onNavigate('orders')}><View style={styles.metricIcon}><ShoppingBag size={19} color={colors.burgundy} /></View><Text style={styles.metricLabel}>Commandes payées</Text><Text style={styles.metricValue}>{loading ? '…' : stats.paidOrders}</Text><Text style={styles.metricLink}>Retrouver mes achats <ChevronRight size={13} /></Text></Pressable>
@@ -49,13 +50,13 @@ export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: Dashb
       </View>
     </View>
     <View style={styles.chartCard}>
-      <Text style={styles.chartKicker}>VOS PROJETS</Text>
+      <Text style={styles.chartKicker}>Vos projets</Text>
       <Text style={styles.chartTitle}>Candidatures par statut</Text>
       <View style={styles.stackedBar}>{stats.applications ? stats.applicationStatuses.filter((status) => status.value).map((status) => <View key={status.name} style={{ flex: status.value, backgroundColor: status.color }} />) : <View style={[styles.flex, { backgroundColor: colors.burgundySoft }]} />}</View>
       {stats.applicationStatuses.map((status) => <View key={status.name} style={styles.legendRow}><View style={[styles.legendDot, { backgroundColor: status.color }]} /><Text style={styles.legendLabel}>{status.name}</Text><Text style={styles.legendValue}>{status.value}</Text></View>)}
     </View>
     <View style={styles.chartCard}>
-      <Text style={styles.chartKicker}>OPPORTUNITÉS</Text>
+      <Text style={styles.chartKicker}>Opportunités</Text>
       <Text style={styles.chartTitle}>Les mieux rémunérées</Text>
       {stats.topOpportunities.length ? stats.topOpportunities.map((mission, index) => <Pressable key={mission.id} style={styles.rankRow} onPress={() => onNavigate('opportunities')}>
         <Text style={styles.rankIndex}>{String(index + 1).padStart(2, '0')}</Text>
@@ -149,7 +150,7 @@ function ApplicationStatus({ value }: { value: string }) {
 const styles = StyleSheet.create({
   container: { gap: spacing.md, paddingBottom: spacing.xl },
   hero: { minHeight: 170, overflow: 'hidden', borderRadius: radius.lg, padding: 18, justifyContent: 'center' },
-  eyebrow: { color: '#F0D39F', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { color: '#E8A93A', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { color: '#FFFAF3', fontSize: 25, fontWeight: '900', marginTop: 11 },
   heroCopy: { color: '#F2DDE0', fontSize: 12, lineHeight: 18, maxWidth: '82%', marginTop: 7 },
   heroOrnament: { position: 'absolute', width: 106, height: 106, borderWidth: 1, borderColor: 'rgba(240,211,159,0.45)', right: -15, top: 35, transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
@@ -198,7 +199,7 @@ const styles = StyleSheet.create({
   statusText: { color: '#986C20', fontSize: 9, fontWeight: '800' },
   statusAccepted: { backgroundColor: '#E5F2E9' },
   statusAcceptedText: { color: '#23714F' },
-  statusRejected: { backgroundColor: '#F9E8E8' },
+  statusRejected: { backgroundColor: '#F3E1E7' },
   statusRejectedText: { color: '#A23B42' },
   pageHeading: { marginBottom: spacing.sm },
   pageCopy: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 5 },
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
   orderProducts: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, gap: 3 },
   orderStatus: { color: colors.burgundy, backgroundColor: colors.burgundySoft, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, fontSize: 9, fontWeight: '800' },
   applicationDetails: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9 },
-  error: { color: '#A23B42', backgroundColor: '#F9E8E8', padding: 12, borderRadius: 10, fontSize: 12 },
+  error: { color: '#A23B42', backgroundColor: '#F3E1E7', padding: 12, borderRadius: 10, fontSize: 12 },
   handoverBox: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, marginTop: 10, gap: 8 },
   scanActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   scanButton: { backgroundColor: colors.burgundy, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11 },

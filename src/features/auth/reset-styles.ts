@@ -8,7 +8,7 @@ const c = resetColors;
 export const resetStyles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: c.canvas },
   container: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, justifyContent: "center" },
-  formCard: { backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: 22, padding: 20, marginTop: -18, elevation: 5, shadowColor: "#421D24", shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 7 } },
+  formCard: { backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: 22, padding: 20, marginTop: -18, elevation: 5, shadowColor: "#3A0817", shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 7 } },
   progress: { flexDirection: "row", gap: 6, marginBottom: 18 },
   progressBar: { flex: 1, height: 4, borderRadius: 999, backgroundColor: c.line },
   progressBarActive: { backgroundColor: c.burgundy },

@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius, Spacing, Typography } from '@/constants/theme';
 import type { ChipTone } from './Chip';
+import { Text } from '@/components/ui/OrionText';
 
 interface StatTileProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -46,7 +47,9 @@ export function StatTile({ icon, value, label, tone = 'primary', style }: StatTi
 const styles = StyleSheet.create({
   container: {
     backgroundColor: Palette.surface,
-    borderRadius: Radius.lg,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Palette.border,
     padding: Spacing.four,
     gap: 4,
   },

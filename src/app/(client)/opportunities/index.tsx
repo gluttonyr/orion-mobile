@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable, TextInput } from "react-native";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowUpRight, MapPin, Search } from "lucide-react-native";
 import { useOpportunities } from "@/features/opportunities/hooks";
@@ -9,6 +9,7 @@ import { BottomTabInset } from "@/constants/theme";
 import { ui } from "@/constants/scheme";
 import { formatCurrency } from "@/lib/format";
 import { BogolanBand, GoldBar, MarketTag, Woven } from "@/components/orion/Motifs";
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 /** « Le tableau des missions » : bandeau tissé, affiche épinglée des types réellement publiés, missions en lignes. */
 export default function OpportunitiesScreen() {

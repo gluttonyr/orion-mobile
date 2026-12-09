@@ -1,10 +1,11 @@
 import { BarChart3, TrendingUp, Package, ShoppingBag, Receipt } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SectionHeader } from '../ui';
 import { colors, radius, spacing } from '../theme';
 import { ordersApi, type SellerAnalytics } from '@/features/orders/api';
 import { formatFcfa } from '@/features/redesign/mappers';
+import { Text } from '@/components/ui/OrionText';
 
 const PERIODS = [
   { key: '7', label: '7 jours', days: 7 },
@@ -141,8 +142,8 @@ export function AnalyticsScreen() {
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   periodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   periodChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   periodChipActive: { backgroundColor: colors.burgundy, borderColor: colors.burgundy },

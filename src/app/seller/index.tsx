@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useStore } from "@/features/seller/boutique-context";
 import { useWallet } from "@/features/seller/wallet-context";
 import { useAuth } from "@/features/auth/hooks";
@@ -15,6 +14,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { Palette, Radius, Shadows, Spacing, Typography, BottomTabInset } from "@/constants/theme";
 import { formatCurrency } from "@/lib/format";
 import { Card, Chip, StatTile, Button, type ChipTone } from "@/components/ui";
+import { Text } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
 function statusTone(status: string): ChipTone {
   switch (status) {
@@ -63,7 +64,7 @@ export default function DashboardScreen() {
       <AppHeader variant="authenticated" title="Tableau de bord" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
         {/* Active Store Banner */}
-        <LinearGradient colors={Palette.brandGradientDeep} style={styles.storeBanner}>
+        <Woven style={styles.storeBanner}>
           <View style={styles.storeInfo}>
             <View style={styles.storeIconBox}>
               <Ionicons name="storefront" size={22} color={Palette.onPrimary} />
@@ -77,7 +78,7 @@ export default function DashboardScreen() {
           <TouchableOpacity style={styles.changeStoreBtn} onPress={() => router.push("/seller/shop")}>
             <Text style={styles.changeStoreText}>Changer</Text>
           </TouchableOpacity>
-        </LinearGradient>
+        </Woven>
 
         {/* Quick cards */}
         <View style={styles.quickCards}>
@@ -173,7 +174,7 @@ export default function DashboardScreen() {
         </Card>
 
         {/* Quick Actions */}
-        <LinearGradient colors={Palette.brandGradient} style={styles.ctaBanner}>
+        <Woven style={styles.ctaBanner}>
           <Text style={styles.ctaTitle}>Développez votre activité</Text>
           <Text style={styles.ctaSubtitle}>Explorez nos opportunités de financement et formations</Text>
           <Button
@@ -185,7 +186,7 @@ export default function DashboardScreen() {
             style={{ backgroundColor: Palette.surface, alignSelf: "flex-start" }}
             variant="ghost"
           />
-        </LinearGradient>
+        </Woven>
       </ScrollView>
     </SafeAreaView>
   );

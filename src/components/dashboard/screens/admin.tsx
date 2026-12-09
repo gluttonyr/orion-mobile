@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { createApi } from '@/service/api.config';
 import { uploadedImageUrl } from '@/features/redesign/mappers';
 import { colors, radius, spacing } from '../theme';
 import type { DashboardScreen } from '../shared';
 import { boutiqueCategorieService, type BoutiqueCategorie } from '@/service/boutique-categorie.service';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 const adminApi = createApi('admin');
 const publicSettingsApi = createApi('site-settings');
@@ -97,7 +98,7 @@ export function AdminScreen({ screen }: Props) {
 
   const title = screen === 'admin-users' ? 'Utilisateurs' : screen === 'admin-orders' ? 'Commandes' : screen === 'admin-wallet' ? 'Portefeuille plateforme' : screen === 'admin-store-categories' ? 'Catégories boutique' : 'Réglages du site';
   return <View style={styles.content}>
-    <Text style={styles.eyebrow}>ADMINISTRATION</Text><Text style={styles.title}>{title}</Text>
+    <Text style={styles.eyebrow}>Administration</Text><Text style={styles.title}>{title}</Text>
     {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 24 }} /> : null}
     {error ? <Text style={styles.error}>{String(error)}</Text> : null}
     {!loading && screen === 'admin-users' ? <>{users.map((user) => <View key={user.id} style={styles.card}><Text style={styles.cardTitle}>{[user.prenom, user.nom].filter(Boolean).join(' ') || 'Sans nom'}</Text><Text style={styles.copy}>{user.email}</Text><Text style={styles.tag}>{user.role === 'ADMIN' ? 'Administrateur' : user.role === 'COMMERCANT' ? 'Commerçant' : 'Utilisateur'} · {user.localisation || '—'}</Text></View>)}</> : null}
@@ -118,8 +119,8 @@ export function AdminScreen({ screen }: Props) {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: 36, gap: spacing.sm },
-  eyebrow: { color: colors.burgundy, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginTop: spacing.sm },
-  title: { color: colors.ink, fontSize: 25, fontWeight: '900', marginBottom: spacing.sm },
+  eyebrow: { color: colors.burgundy, fontSize: 10, fontWeight: '800', marginTop: spacing.sm },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12, marginBottom: spacing.sm },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 15, gap: 7 },
   cardTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   copy: { color: colors.muted, fontSize: 12, lineHeight: 18 },
@@ -134,5 +135,5 @@ const styles = StyleSheet.create({
   categoryInput: { minHeight: 46, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 12, color: colors.ink, backgroundColor: colors.surface },
   categoryRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 14 },
   deleteText: { color: '#A23B42', fontSize: 12, fontWeight: '700' },
-  error: { color: '#A23B42', backgroundColor: '#F9E8E8', padding: 12, borderRadius: radius.sm, fontSize: 12 },
+  error: { color: '#A23B42', backgroundColor: '#F3E1E7', padding: 12, borderRadius: radius.sm, fontSize: 12 },
 });

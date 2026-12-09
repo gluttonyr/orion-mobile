@@ -33,7 +33,9 @@ export function Card({ children, onPress, padded = true, elevation = 'sm', style
 const styles = StyleSheet.create({
   base: {
     backgroundColor: Palette.surface,
-    borderRadius: Radius.lg,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Palette.border,
   },
   padded: {
     padding: Spacing.four,

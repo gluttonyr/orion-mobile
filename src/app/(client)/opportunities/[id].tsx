@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useOpportunity } from "@/features/opportunities/hooks";
@@ -11,6 +11,9 @@ import { BottomTabInset, Palette, Spacing, Typography } from "@/constants/theme"
 import { formatCurrency } from "@/lib/format";
 import { Button, Card, Chip } from "@/components/ui";
 import { mission } from "@/service/mission.service";
+import { Text } from '@/components/ui/OrionText';
+import { ui } from '@/constants/scheme';
+import { GoldBar, MarketTag, Woven } from '@/components/orion/Motifs';
 
 export default function OpportunityDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -78,19 +81,19 @@ export default function OpportunityDetailScreen() {
       <AppHeader variant="back" title="Détail opportunité" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
 
-        <Card style={styles.header}>
-          <View style={styles.badgeRow}>
-            <Chip label={opp.type ?? "Autre"} tone="info" size="sm" />
-            <Chip label={opp.statut ?? "Ouverte"} tone="success" size="sm" />
-          </View>
-          <Text style={styles.title}>{opp.titre}</Text>
-          {opp.localisation && (
-            <View style={styles.metaRow}>
-              <Ionicons name="location-outline" size={16} color={Palette.primary[500]} />
-              <Text style={styles.metaText}>{opp.localisation}</Text>
+        {/* Bandeau tissé : type, titre, ville et paie sur étiquette, comme sur le site */}
+        <Woven style={styles.hero}>
+          <Text style={styles.heroType}>{opp.type ?? "Mission"}</Text>
+          <Text style={styles.heroTitle}>{opp.titre}</Text>
+          <GoldBar />
+          {opp.localisation ? (
+            <View style={styles.heroMeta}>
+              <Ionicons name="location-outline" size={16} color={ui.gold} />
+              <Text style={styles.heroMetaText}>{opp.localisation}</Text>
             </View>
-          )}
-        </Card>
+          ) : null}
+          {opp.montant != null ? <MarketTag size="lg" holeColor={ui.burgundy} style={styles.heroTag}>{`${formatCurrency(opp.montant)}${opp.frequencePaiement ? ` · ${opp.frequencePaiement}` : ""}`}</MarketTag> : null}
+        </Woven>
 
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Détails de la mission</Text>
@@ -135,6 +138,13 @@ export default function OpportunityDetailScreen() {
           </Card>
         )}
 
+        <Card style={styles.card}>
+          <Text style={styles.cardTitle}>Comment ça se passe</Text>
+          {["Vous postulez : votre profil part chez le commerçant.", "Vous échangez avec lui dans votre messagerie Orion.", "Vous fixez ensemble le début de la mission."].map((step, index) => (
+            <View key={step} style={styles.step}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>{index + 1}</Text></View><Text style={styles.stepText}>{step}</Text></View>
+          ))}
+        </Card>
+
         <View style={styles.applySection}>
           <Button
             title={!isAuthenticated ? "Se connecter pour postuler" : isSeller ? "Réservé aux entrepreneurs" : applied ? "Candidature envoyée" : applying ? "Envoi en cours…" : "Postuler à cette opportunité"}
@@ -156,6 +166,16 @@ export default function OpportunityDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { marginHorizontal: Spacing.four, marginTop: Spacing.three, marginBottom: Spacing.four, borderRadius: 24, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 34 },
+  heroType: { alignSelf: "flex-start", color: ui.onGold, backgroundColor: ui.gold, borderRadius: 999, overflow: "hidden", paddingHorizontal: 12, paddingVertical: 4, fontSize: 12, fontWeight: "800" },
+  heroTitle: { color: "#FFFFFF", fontSize: 26, fontWeight: "800", lineHeight: 30, marginTop: 14 },
+  heroMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14 },
+  heroMetaText: { color: "#F6DFE6", fontSize: 14, fontWeight: "600" },
+  heroTag: { marginTop: 16 },
+  step: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
+  stepNumber: { width: 34, height: 34, borderRadius: 17, backgroundColor: ui.burgundy, alignItems: "center", justifyContent: "center" },
+  stepNumberText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  stepText: { flex: 1, color: ui.ink, fontSize: 14, lineHeight: 20 },
   flex: { flex: 1, backgroundColor: Palette.background },
   header: { margin: Spacing.four, backgroundColor: Palette.primary[50] },
   badgeRow: { flexDirection: "row", gap: Spacing.two, marginBottom: Spacing.three },

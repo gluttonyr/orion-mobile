@@ -51,5 +51,5 @@ export function useThemeMode() {
 export function ThemeModeButton() {
   const { mode, toggle } = useThemeMode();
   const Icon = mode === 'dark' ? Sun : Moon;
-  return <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={mode === 'dark' ? 'Activer le thème clair' : 'Activer le mode sombre'} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: mode === 'dark' ? '#31313A' : '#F0EAE2', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} color={mode === 'dark' ? '#F5D58D' : '#8B0A24'} /></Pressable>;
+  return <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={mode === 'dark' ? 'Activer le thème clair' : 'Activer le mode sombre'} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: mode === 'dark' ? '#31313A' : '#F0EAE2', alignItems: 'center', justifyContent: 'center' }}><Icon size={19} color={mode === 'dark' ? '#F5D58D' : '#8A1538'} /></Pressable>;
 }

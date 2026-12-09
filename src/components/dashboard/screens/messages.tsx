@@ -1,8 +1,9 @@
 import { Image, Send, Search, Plus } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { colors, radius, spacing } from '../theme';
 import { useConversations } from '@/features/messages/hooks';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 export function MessagesScreen() {
   const { conversations, messages, loading, sendMessage } = useConversations();
@@ -98,8 +99,8 @@ export function MessagesScreen() {
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 12 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 12, paddingLeft: 17 },
   emptyState: { color: colors.muted, fontSize: 13, padding: 16, textAlign: 'center' },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   searchBar: { height: 48, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14 },

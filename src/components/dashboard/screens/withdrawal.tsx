@@ -1,9 +1,10 @@
 import { ArrowUpRight, CheckCircle2, Clock3, Hourglass, RefreshCw, Smartphone, XCircle } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, spacing } from '../theme';
 import { withdrawalsApi, type Withdrawal, type WithdrawalOptions } from '@/features/orders/api';
 import { useToast } from '@/store/toast-store';
+import { Text, TextInput } from '@/components/ui/OrionText';
 
 const money = (value: number) => `${Number(value ?? 0).toLocaleString('fr-FR')} FCFA`;
 const errorMessage = (reason: unknown, fallback: string) => {
@@ -127,12 +128,12 @@ export function WithdrawalMethodsScreen() {
       </View>
 
       <View style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>RETIRABLE MAINTENANT</Text>
+        <Text style={styles.balanceLabel}>Retirable maintenant</Text>
         <Text style={styles.balanceAmount}>{money(available)}</Text>
         <Text style={styles.balanceHint}>Minimum {money(options?.minimum ?? 500)} par retrait</Text>
         {waiting.amount > 0 ? (
           <View style={styles.waiting}>
-            <Hourglass size={14} color="#EAC494" />
+            <Hourglass size={14} color="#E8A93A" />
             <Text style={styles.waitingText}>{money(waiting.amount)} libérés récemment, retirables {releaseLabel(waiting.at)}.</Text>
           </View>
         ) : null}
@@ -202,10 +203,10 @@ export function WithdrawalMethodsScreen() {
 const styles = StyleSheet.create({
   container: { gap: spacing.sm, paddingBottom: 30 },
   header: { marginBottom: spacing.sm },
-  title: { color: colors.ink, fontSize: 24, fontWeight: '800' },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  title: { color: colors.burgundy, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, borderLeftWidth: 5, borderLeftColor: colors.gold, paddingLeft: 12 },
+  subtitle: { color: colors.muted, fontSize: 13, marginTop: 4, paddingLeft: 17 },
   balanceCard: { backgroundColor: '#8A1538', borderRadius: radius.lg, padding: 20 },
-  balanceLabel: { color: '#EAC494', fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
+  balanceLabel: { color: '#E8A93A', fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
   balanceAmount: { color: '#FFF5E8', fontSize: 30, fontWeight: '800', marginTop: 6 },
   balanceHint: { color: 'rgba(255,245,232,0.75)', fontSize: 12, marginTop: 4 },
   waiting: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginTop: 12, borderRadius: 10, backgroundColor: 'rgba(255,245,232,0.1)', padding: 10 },

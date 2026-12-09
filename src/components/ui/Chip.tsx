@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Palette, Radius } from '@/constants/theme';
 import { AnimatedPressable } from './AnimatedPressable';
+import { Text } from '@/components/ui/OrionText';
 
 export type ChipTone = 'neutral' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info';
 

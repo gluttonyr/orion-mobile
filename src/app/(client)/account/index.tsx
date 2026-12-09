@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/features/auth/hooks";
@@ -6,6 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomTabInset, Palette, Shadows, Spacing, Typography } from "@/constants/theme";
 import { Avatar, Button, Card } from "@/components/ui";
+import { Text } from '@/components/ui/OrionText';
+import { Woven } from '@/components/orion/Motifs';
 
 export default function AccountScreen() {
   const router = useRouter();
@@ -36,11 +38,11 @@ export default function AccountScreen() {
     <SafeAreaView style={styles.flex} edges={["top"]}>
       <AppHeader variant="public" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
-        <View style={styles.profileHero}>
+        <Woven style={styles.profileHero}>
           <Avatar initials={initials} size={72} ring />
           <Text style={styles.name}>{user?.prenom} {user?.nom}</Text>
           <Text style={styles.email}>{user?.email}</Text>
-        </View>
+        </Woven>
 
         <Card style={styles.menu} padded={false}>
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/account/profile")}>
@@ -97,9 +99,9 @@ const styles = StyleSheet.create({
   authTitle: { fontSize: Typography.h2.fontSize, fontWeight: "800", color: Palette.text, marginTop: Spacing.five, marginBottom: Spacing.two, textAlign: "center" },
   authSubtitle: { fontSize: 14, color: Palette.textSecondary, textAlign: "center", marginBottom: Spacing.six },
   authBtn: { marginBottom: Spacing.three },
-  profileHero: { alignItems: "center", padding: Spacing.seven, backgroundColor: Palette.surface, ...Shadows.sm },
-  name: { fontSize: Typography.h3.fontSize, fontWeight: "800", color: Palette.text, marginTop: Spacing.three },
-  email: { fontSize: 13, color: Palette.textSecondary, marginTop: 2 },
+  profileHero: { alignItems: "center", margin: Spacing.four, borderRadius: 24, paddingHorizontal: Spacing.six, paddingTop: Spacing.six, paddingBottom: Spacing.eight },
+  name: { fontSize: 24, fontWeight: "800", color: "#FFFFFF", marginTop: Spacing.three },
+  email: { fontSize: 14, color: "#F6DFE6", marginTop: 4 },
   menu: { margin: Spacing.four, overflow: "hidden" },
   menuItem: { flexDirection: "row", alignItems: "center", gap: Spacing.three, paddingHorizontal: Spacing.four, paddingVertical: Spacing.four, borderBottomWidth: 1, borderBottomColor: Palette.border },
   lastMenuItem: { borderBottomWidth: 0 },
