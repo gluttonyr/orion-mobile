@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 import { ui } from '@/constants/scheme';
 
 // Palette de l'écran de connexion mobile.
-export const resetColors = { burgundy: ui.brand, burgundyDark: ui.brandDark, ink: ui.ink, muted: ui.muted, line: ui.line, white: "#FFFCF7", card: ui.surfaceWarm, field: ui.field, canvas: ui.canvas, success: "#2F7D4A", danger: "#A04B4F" };
+export const resetColors = { burgundy: ui.brand, burgundyDark: ui.brandDark, ink: ui.ink, muted: ui.muted, line: ui.line, white: "#FFFFFF", card: ui.surfaceWarm, field: ui.field, canvas: ui.canvas, success: "#2F7D4A", danger: "#A04B4F" };
 const c = resetColors;
 
 export const resetStyles = StyleSheet.create({

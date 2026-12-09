@@ -1,4 +1,4 @@
-﻿import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   Bell,
   ArrowRight,
@@ -83,6 +83,9 @@ import { getSellingProductPrice } from '@/features/products/pricing';
 import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
 import { useToast } from '@/store/toast-store';
 import { pick, ui } from '@/constants/scheme';
+import { BogolanBand, GoldBar, MarketTag, PagneStrip, Woven } from '@/components/orion/Motifs';
+import { boutiqueService } from '@/service/boutique.service';
+import type { Boutique } from '@/model/model';
 
 const colors = {
   ink: ui.ink,
@@ -150,11 +153,20 @@ function HomeScreen({ onTab, displayName, isSeller, onOpenProfile, onOpenOpportu
   const { opportunities: apiOpportunities, loading } = useOpportunities();
   const { conversations, loading: conversationsLoading } = useConversations();
   const [siteImages, setSiteImages] = useState<PublicSiteImages>({ heroImages: [], carouselImages: [] });
-  const opportunities = apiOpportunities.map(toDesignOpportunity);
+  const [stores, setStores] = useState<Boutique[]>([]);
+  const opportunities = apiOpportunities.map(toDesignOpportunity).filter((item) => item.status === 'Ouverte');
   const products = apiProducts.map(toDesignProduct);
-  const categories = Array.from(new Set(products.map((product) => product.category).filter(Boolean))).slice(0, 8);
-  const heroProduct = products[0];
+  const categories = Array.from(new Map(products.filter((product) => product.category).map((product) => [product.category, product.image])).entries()).slice(0, 8);
+  const showcase = products.slice(0, 3);
+  const heroImages = siteImages.heroImages.map(uploadedImageUrl).filter(Boolean).slice(0, 3);
+  const stalls = stores.filter((store) => store.active !== false).slice(0, 6).map((store) => ({
+    store,
+    items: apiProducts.filter((item) => item.boutiqueId === store.id || (item.boutiqueId == null && store.proprietaireId != null && item.proprietaireId === store.proprietaireId)).map(toDesignProduct),
+  }));
+  const firstName = displayName.split(/\s+/)[0];
   useEffect(() => { let mounted = true; publicSiteSettingsApi.get('/').then(({ data }) => { if (mounted) setSiteImages(toSiteImages(data)); }).catch(() => undefined); return () => { mounted = false; }; }, []);
+  useEffect(() => { let mounted = true; boutiqueService.getAll().then((rows) => { if (mounted) setStores(Array.isArray(rows) ? rows : []); }).catch(() => undefined); return () => { mounted = false; }; }, []);
+  const openProduct = (id: string) => router.push(`/(client)/product/${id}` as any);
   const addProductToCart = (id: string) => {
     const product = products.find((item) => item.id === id);
     const record = apiProducts.find((item) => String(item.id) === id);
@@ -165,36 +177,67 @@ function HomeScreen({ onTab, displayName, isSeller, onOpenProfile, onOpenOpportu
   return (
     <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       <Header onSearch={() => onTab('marketplace')} onNotifications={() => Alert.alert('Notifications', 'Aucune notification pour le moment.')} onOpenProfile={onOpenProfile} />
-      <LinearGradient colors={['#801432', '#610D2A', '#4F0B24']} style={styles.storefrontHero}>
-        <View pointerEvents="none" style={styles.heroOrnament}><View style={styles.heroOrnamentOuter}><View style={styles.heroOrnamentInner} /></View></View>
-        <Text style={styles.heroEyebrow}>PRODUITS AFRICAINS · TALENTS LOCAUX</Text>
-        <Text style={styles.heroTitle}>Tout ce qu’il vous faut, au même endroit.</Text>
-        <Text style={styles.heroSubtitle}>Bonjour {displayName.split(/\s+/)[0]}, découvrez les boutiques et les opportunités qui font avancer l’Afrique.</Text>
-        {siteImages.heroImages.length >= 3 ? <View style={styles.heroAdminImages}>{[1, 0, 2].map((index) => { const image = siteImages.heroImages[index]; return <Image key={`${image}-${index}`} source={{ uri: uploadedImageUrl(image) }} style={[styles.heroAdminImage, index === 0 ? styles.heroAdminImageMain : index === 1 ? styles.heroAdminImageLeft : styles.heroAdminImageRight]} />; })}</View> : heroProduct ? <Pressable style={styles.heroProductVisual} onPress={() => router.push(`/(client)/product/${heroProduct.id}` as any)}><View style={styles.heroProductHalo} /><Image source={{ uri: siteImages.heroImages[0] ? uploadedImageUrl(siteImages.heroImages[0]) : heroProduct.image }} style={styles.heroProductImage} /><View style={styles.heroProductTag}><Text style={styles.heroProductTagText}>À DÉCOUVRIR</Text></View></Pressable> : null}
+
+      {/* Bandeau tissé : titre, vitrine de trois produits (ou images de l'admin), actions */}
+      <Woven style={styles.hero}>
+        <Text style={styles.heroTitle}>Le marché d’ici, en ligne.</Text>
+        <GoldBar />
+        <Text style={styles.heroSubtitle}>Bonjour {firstName}. Les produits des boutiques d’ici, payés par Mobile Money ; le vendeur est payé à la remise du colis.</Text>
+        {showcase.length ? <View style={styles.showcase}>{showcase.map((product, index) => <Pressable key={product.id} style={[styles.showcaseCard, index === 1 ? styles.showcaseMiddle : index === 0 ? styles.showcaseLeft : styles.showcaseRight]} onPress={() => openProduct(product.id)} accessibilityLabel={`Voir ${product.name}`}><Image source={{ uri: product.image }} style={styles.showcaseImage} /><MarketTag size="sm" style={styles.showcaseTag} textStyle={styles.showcaseTagText}>{product.price}</MarketTag></Pressable>)}</View>
+          : heroImages.length ? <View style={styles.showcase}>{heroImages.map((image, index) => <View key={image} style={[styles.showcaseCard, styles.showcasePhoto, index === 1 ? styles.showcaseMiddle : index === 0 ? styles.showcaseLeft : styles.showcaseRight]}><Image source={{ uri: image }} style={[styles.showcaseImage, styles.showcaseImageContain]} /></View>)}</View> : null}
         <View style={styles.heroButtons}>
-          <Pressable style={styles.heroPrimaryButton} onPress={() => onTab('marketplace')}><Text style={styles.heroPrimaryText}>Explorer le marché</Text><ArrowRight size={16} color={colors.burgundy} /></Pressable>
-          <Pressable style={styles.heroSecondaryButton} onPress={onOpenOpportunities}><Text style={styles.heroSecondaryText}>Opportunités</Text></Pressable>
+          <Pressable style={styles.heroPrimaryButton} onPress={() => onTab('marketplace')}><Text style={styles.heroPrimaryText}>Acheter maintenant</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
+          <Pressable style={styles.heroSecondaryButton} onPress={onOpenOpportunities}><Text style={styles.heroSecondaryText}>Missions</Text></Pressable>
         </View>
-        <View style={styles.heroTrustRow}><View style={styles.heroTrustItem}><ShieldCheck size={15} color="#F3D7B2" /><Text style={styles.heroTrustText}>Paiement sécurisé</Text></View><View style={styles.heroTrustItem}><Truck size={16} color="#F3D7B2" /><Text style={styles.heroTrustText}>Livraison en Afrique</Text></View></View>
-      </LinearGradient>
-      <View style={styles.homeSearchWrap}><Pressable style={styles.homeSearch} onPress={() => onTab('marketplace')}><Search size={18} color={colors.muted} /><Text style={styles.homeSearchText}>Rechercher un produit, une boutique...</Text><ChevronRight size={17} color={colors.burgundy} /></Pressable></View>
-      {categories.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeCategories}>{categories.map((category) => <Pressable key={category} style={styles.homeCategory} onPress={() => onTab('marketplace')}><Text style={styles.homeCategoryText}>{category}</Text><ChevronRight size={13} color={colors.burgundy} /></Pressable>)}</ScrollView> : null}
-      {siteImages.carouselImages.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.adminHomeCarousel}>{siteImages.carouselImages.map((image, index) => <Image key={`${image}-${index}`} source={{ uri: uploadedImageUrl(image) }} style={styles.adminHomeCarouselImage} />)}</ScrollView> : null}
-      <View style={styles.homeSection}><SectionTitle title="Produits populaires" action="Tout voir" onPress={() => onTab('marketplace')} />
-        {productsLoading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 20 }} /> : productsError ? <Text style={styles.cardSubtitle}>{productsError}</Text> : products.length === 0 ? <Text style={styles.cardSubtitle}>Les boutiques préparent leurs sélections.</Text> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeProductRail}>{products.slice(0, 6).map((product) => <View key={product.id} style={styles.homeProductCard}><Pressable onPress={() => router.push(`/(client)/product/${product.id}` as any)}><Image source={{ uri: product.image }} style={styles.homeProductImage} /><Text style={styles.homeProductCategory} numberOfLines={1}>{product.category}</Text><Text style={styles.homeProductName} numberOfLines={1}>{product.name}</Text><Text style={styles.homeProductPrice}>{product.price}</Text>{product.regularPrice ? <Text style={styles.homeProductOriginalPrice}>{product.regularPrice}</Text> : null}</Pressable><Pressable style={styles.homeAddButton} onPress={() => addProductToCart(product.id)}><ShoppingBag size={13} color={colors.burgundy} /><Text style={styles.homeAddText}>Ajouter</Text></Pressable></View>)}</ScrollView>}
+        <View style={styles.heroTrustRow}><View style={styles.heroTrustItem}><ShieldCheck size={15} color={ui.gold} /><Text style={styles.heroTrustText}>Argent protégé</Text></View><View style={styles.heroTrustItem}><Truck size={16} color={ui.gold} /><Text style={styles.heroTrustText}>Remise par code QR</Text></View></View>
+      </Woven>
+
+      {/* Bande or des produits du moment, bordée de pagne */}
+      {products.length ? <View style={styles.marquee}><PagneStrip height={6} /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.marqueeRow}>{products.slice(0, 12).map((product) => <Pressable key={product.id} style={styles.marqueePill} onPress={() => openProduct(product.id)}><Image source={{ uri: product.image }} style={styles.marqueeImage} /><View><Text style={styles.marqueeName} numberOfLines={1}>{product.name}</Text><Text style={styles.marqueePrice}>{product.price}</Text></View></Pressable>)}</ScrollView><PagneStrip height={6} /></View> : null}
+
+      {/* Trois portes */}
+      <View style={styles.doors}>
+        {([['Acheter', ShoppingBag, products.length ? `${products.length} produit${products.length > 1 ? 's' : ''} de boutiques locales` : 'Les produits des boutiques d’ici', () => onTab('marketplace')], ['Vendre', Store, 'Votre boutique en ligne, payée par Mobile Money', isSeller ? onOpenWallet : () => router.push('/(auth)/register' as any)], ['Travailler', Package, opportunities.length ? `${opportunities.length} mission${opportunities.length > 1 ? 's' : ''} proposée${opportunities.length > 1 ? 's' : ''}` : 'Des missions proposées par des commerçants', onOpenOpportunities]] as [string, typeof Store, string, () => void][]).map(([label, Icon, copy, onPress]) => <Pressable key={label} style={styles.door} onPress={onPress}><View style={styles.doorIcon}><Icon size={22} color={ui.gold} strokeWidth={1.9} /></View><View style={styles.flex}><Text style={styles.doorTitle}>{label}</Text><Text style={styles.doorCopy}>{copy}</Text></View><ChevronRight size={18} color={ui.brand} /></Pressable>)}
       </View>
-      {isSeller ? <Pressable style={styles.sellerHomeLink} onPress={onOpenWallet}><Store size={18} color={colors.burgundy} /><Text style={styles.sellerHomeLinkText}>Accéder à mon espace commerçant</Text><ChevronRight size={18} color={colors.burgundy} /></Pressable> : null}
-      <SectionTitle title="Opportunités récentes" action="Voir tout" onPress={onOpenOpportunities} />
-      {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 16 }} /> : opportunities.length === 0 ? <Text style={styles.cardSubtitle}>Aucune opportunité disponible.</Text> : opportunities.slice(0, 3).map((opp) => <Pressable key={opp.id} style={styles.opportunityCard} onPress={() => onViewOpportunity(opp.id)}><View style={styles.opportunityIcon}><Package size={19} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.cardTitle}>{opp.title}</Text><Text style={styles.cardSubtitle}>{opp.type} · {opp.location}</Text><Text style={styles.opportunityAction}>Voir la mission et candidater</Text></View><View style={styles.alignEnd}><Text style={styles.priceSmall}>{opp.budget}</Text><Text style={styles.cardSubtitle}>{opp.candidates} candidats</Text></View></Pressable>)}
+
+      {/* Catégories en photo */}
+      {categories.length ? <><SectionTitle title="Parcourir par catégorie" action="Tout le marché" onPress={() => onTab('marketplace')} /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>{categories.map(([name, image]) => <Pressable key={name} style={styles.categoryTile} onPress={() => onTab('marketplace')}><Image source={{ uri: image }} style={styles.categoryPhoto} /><Text style={styles.categoryName} numberOfLines={1}>{name}</Text></Pressable>)}</ScrollView></> : null}
+
+      {/* Les étals : vraies boutiques et trois de leurs produits */}
+      {stalls.length ? <><SectionTitle title="Les étals du marché" /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stallRow}>{stalls.map(({ store, items }) => <Pressable key={store.id} style={styles.stallCard} onPress={() => router.push(`/(client)/store/${store.id}` as any)}><View style={styles.stallHead}>{store.logo ? <Image source={{ uri: uploadedImageUrl(store.logo) }} style={styles.stallLogo} /> : <View style={styles.stallLogo}><Text style={styles.stallInitial}>{store.nom.slice(0, 1)}</Text></View>}<View style={styles.flex}><Text style={styles.stallName} numberOfLines={1}>{store.nom}</Text><Text style={styles.stallMeta} numberOfLines={1}>{store.category || 'Boutique locale'}</Text></View></View>{items.length ? <View style={styles.stallItems}>{items.slice(0, 3).map((item) => <Image key={item.id} source={{ uri: item.image }} style={styles.stallItem} />)}</View> : <View style={styles.stallSoon}><Store size={18} color={ui.brand} /><Text style={styles.stallSoonText}>Premiers produits bientôt en rayon</Text></View>}<Text style={styles.stallVisit}>Visiter l’étal →</Text></Pressable>)}</ScrollView></> : null}
+
+      {/* Sélection, sur une bande de bogolan coloré */}
+      <View style={styles.selection}>
+        <BogolanBand style={styles.selectionBand} />
+        <SectionTitle title="Choisis pour vous" action="Tout voir" onPress={() => onTab('marketplace')} />
+        {productsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 20 }} /> : productsError ? <Text style={styles.cardSubtitle}>{productsError}</Text> : products.length === 0 ? <Text style={styles.emptyNote}>Les boutiques préparent leurs sélections.</Text> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeProductRail}>{products.slice(0, 8).map((product) => <View key={product.id} style={styles.homeProductCard}><Pressable onPress={() => openProduct(product.id)}><Image source={{ uri: product.image }} style={styles.homeProductImage} /><Text style={styles.homeProductCategory} numberOfLines={1}>{product.category}</Text><Text style={styles.homeProductName} numberOfLines={1}>{product.name}</Text><MarketTag size="sm" style={styles.homeProductTag}>{product.price}</MarketTag>{product.regularPrice ? <Text style={styles.homeProductOriginalPrice}>{product.regularPrice}</Text> : null}</Pressable><Pressable style={styles.homeAddButton} onPress={() => addProductToCart(product.id)}><ShoppingBag size={13} color={ui.onBrand} /><Text style={styles.homeAddText}>Ajouter</Text></Pressable></View>)}</ScrollView>}
+      </View>
+
+      {isSeller ? <Pressable style={styles.sellerHomeLink} onPress={onOpenWallet}><Store size={18} color={ui.brand} /><Text style={styles.sellerHomeLinkText}>Accéder à mon espace commerçant</Text><ChevronRight size={18} color={ui.brand} /></Pressable> : null}
+
+      {/* Tableau des missions sur bordeaux tissé */}
+      <Woven style={styles.missions}>
+        <Text style={styles.missionsTitle}>Des commerçants cherchent du renfort</Text>
+        <GoldBar />
+        {loading ? <ActivityIndicator color={ui.gold} style={{ marginVertical: 16 }} /> : opportunities.length === 0 ? <View style={styles.missionEmpty}><MarketTag holeColor={ui.burgundy}>Le tableau est libre</MarketTag><Text style={styles.missionEmptyText}>Aucune mission pour l’instant. Commerçant ? Publiez la première.</Text></View> : opportunities.slice(0, 3).map((opp) => <Pressable key={opp.id} style={styles.missionRow} onPress={() => onViewOpportunity(opp.id)}><View style={styles.flex}><Text style={styles.missionType}>{opp.type}</Text><Text style={styles.missionTitle} numberOfLines={2}>{opp.title}</Text>{opp.location ? <Text style={styles.cardSubtitle}>{opp.location}</Text> : null}</View><MarketTag size="sm">{opp.budget}</MarketTag></Pressable>)}
+        <Pressable style={styles.missionsButton} onPress={onOpenOpportunities}><Text style={styles.heroPrimaryText}>Voir les missions</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
+      </Woven>
+
       <SectionTitle title="Discussions récentes" action="Voir tout" onPress={onOpenMessages} />
-      {conversationsLoading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 12 }} /> : conversations.length === 0 ? <Text style={styles.cardSubtitle}>Aucune discussion pour le moment.</Text> : conversations.slice(0, 3).map((conversation) => <Pressable key={conversation.id} style={styles.opportunityCard} onPress={onOpenMessages}><View style={styles.opportunityIcon}><MessageCircle size={18} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.cardTitle}>{conversation.userName}</Text><Text style={styles.cardSubtitle} numberOfLines={1}>{conversation.lastMessage}</Text></View><ChevronRight size={18} color={colors.muted} /></Pressable>)}
-      <Pressable style={styles.livePromo} onPress={() => onTab('live')}>
-        <Image source={{ uri: heroProduct?.image || photos.shoes }} style={styles.livePromoImage} />
-        <View style={styles.livePromoBody}><View style={styles.livePill}><Radio size={12} color={colors.burgundy} /><Text style={styles.livePillText}>ORION EN DIRECT</Text></View><Text style={styles.livePromoTitle}>Faites découvrir votre univers</Text><Text style={styles.livePromoCtas}><Text style={styles.primaryText}>Ouvrir Live Center</Text></Text></View>
-        <ChevronRight size={18} color={colors.burgundy} />
-      </Pressable>
-      <SectionTitle title="Aperçus Shorts" action="Voir tout" onPress={() => onTab('shorts')} />
-      <Pressable style={styles.shortPreviewLink} onPress={() => onTab('shorts')}><CirclePlay size={22} color={colors.burgundy} /><Text style={styles.shortPreviewText}>Voir les vidéos de la communauté</Text><ChevronRight size={18} color={colors.burgundy} /></Pressable>
+      {conversationsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 12 }} /> : conversations.length === 0 ? <Text style={styles.emptyNote}>Aucune discussion pour le moment.</Text> : conversations.slice(0, 3).map((conversation) => <Pressable key={conversation.id} style={styles.listCard} onPress={onOpenMessages}><View style={styles.opportunityIcon}><MessageCircle size={18} color={ui.brand} /></View><View style={styles.flex}><Text style={styles.cardTitle}>{conversation.userName}</Text><Text style={styles.cardSubtitle} numberOfLines={1}>{conversation.lastMessage}</Text></View><ChevronRight size={18} color={colors.muted} /></Pressable>)}
+
+      <View style={styles.mediaRow}>
+        <Pressable style={styles.mediaCard} onPress={() => onTab('live')}><View style={styles.doorIcon}><Radio size={20} color={ui.gold} /></View><Text style={styles.mediaTitle}>Orion en direct</Text><Text style={styles.cardSubtitle}>Ouvrir le Live Center</Text></Pressable>
+        <Pressable style={styles.mediaCard} onPress={() => onTab('shorts')}><View style={styles.doorIcon}><CirclePlay size={20} color={ui.gold} /></View><Text style={styles.mediaTitle}>Shorts</Text><Text style={styles.cardSubtitle}>Les vidéos de la communauté</Text></Pressable>
+      </View>
+
+      {/* Panneau or : ouvrir sa boutique */}
+      <Woven tone="bordeaux" edge={false} style={styles.sell}>
+        <Text style={styles.sellTitle}>Ouvrez votre boutique sur Orion</Text>
+        <Text style={styles.sellText}>Vous vendez au marché, en magasin ou sur WhatsApp ? Mettez vos produits en ligne en quelques minutes.</Text>
+        {['Créez votre boutique', 'Publiez vos produits', 'Encaissez par Mobile Money'].map((step, index) => <View key={step} style={styles.sellStep}><View style={styles.sellStepNumber}><Text style={styles.sellStepNumberText}>{index + 1}</Text></View><Text style={styles.sellStepText}>{step}</Text></View>)}
+        <Pressable style={styles.sellButton} onPress={isSeller ? onOpenWallet : () => router.push('/(auth)/register' as any)}><Text style={styles.sellButtonText}>{isSeller ? 'Mon espace commerçant' : 'Créer ma boutique'}</Text><ArrowRight size={16} color={ui.onBrand} /></Pressable>
+      </Woven>
       <View style={styles.bottomSpace} />
     </ScrollView>
   );
@@ -218,11 +261,10 @@ function MarketplaceScreen() {
   const toggleFav = (id: string) => setFavorites((list) => list.includes(id) ? list.filter((f) => f !== id) : [...list, id]);
 
   return <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-    <View style={styles.simpleHeader}><View><Text style={styles.screenTitle}>Marketplace</Text><Text style={styles.screenSubtitle}>Trouvez ce qui vous ressemble</Text></View><Pressable style={styles.iconButton}><Search size={20} color={colors.ink} /></Pressable></View>
-    <View style={styles.searchBar}><Search size={18} color={colors.muted} /><TextInput style={styles.searchPlaceholder} placeholder="Rechercher un produit, une boutique..." placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} /></View>
+    <Woven style={styles.marketHero}><Text style={styles.heroTitle}>Le grand marché</Text><GoldBar /><Text style={styles.heroSubtitle}>Mode, artisanat, beauté, épicerie : les produits des boutiques d’ici.</Text><View style={styles.marketSearch}><Search size={18} color={ui.brand} /><TextInput style={styles.marketSearchInput} placeholder="Que cherchez-vous aujourd’hui ?" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} /></View></Woven>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <Text key={item} style={category === item ? styles.chipActive : styles.chip} onPress={() => setCategory(item)}>{item}</Text>)}</ScrollView>
-    <SectionTitle title={`Produits disponibles (${filtered.length})`} action="Actualisé depuis Orion" />
-    {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 28 }} /> : error ? <Text style={styles.cardSubtitle}>{error}</Text> : filtered.length === 0 ? <Text style={styles.cardSubtitle}>Aucun produit trouvé.</Text> : <View style={styles.productGrid}>{filtered.map((product) => <View key={product.id} style={styles.productCard}><Pressable onPress={() => router.push(`/(client)/product/${product.id}` as any)} accessibilityRole="button" accessibilityLabel={`Voir ${product.name}`}><Image source={{ uri: product.image }} style={styles.productImage} /><Text style={styles.cardTitle} numberOfLines={1}>{product.name}</Text><Text style={styles.cardSubtitle}>{product.category}</Text><Text style={styles.productPrice}>{product.price}</Text>{product.regularPrice ? <Text style={styles.homeProductOriginalPrice}>{product.regularPrice}</Text> : null}</Pressable><Pressable style={styles.favorite} onPress={() => toggleFav(product.id)}><Heart size={17} color={colors.burgundy} fill={favorites.includes(product.id) ? colors.burgundy : 'transparent'} /></Pressable><Pressable style={styles.addToCartBtn} onPress={() => { const item = apiProducts.find((entry) => String(entry.id) === product.id); if (!item) return; addToCart({ id: product.id, name: product.name, price: getSellingProductPrice(item), image: product.image, seller: 'Orion' }); showToast(`${product.name} a été ajouté au panier.`); }}><ShoppingBag size={13} color={colors.burgundy} /><Text style={styles.addToCartText}>Ajouter</Text></Pressable></View>)}</View>}
+    <SectionTitle title={filtered.length ? `${filtered.length} produit${filtered.length > 1 ? 's' : ''}` : 'Produits'} />
+    {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 28 }} /> : error ? <Text style={styles.cardSubtitle}>{error}</Text> : filtered.length === 0 ? <Text style={styles.emptyNote}>{products.length ? 'Aucun produit ne correspond à votre recherche.' : 'Les boutiques d’ici arrivent sur Orion : leurs produits apparaîtront ici.'}</Text> : <View style={styles.productGrid}>{filtered.map((product) => <View key={product.id} style={styles.productCard}><Pressable onPress={() => router.push(`/(client)/product/${product.id}` as any)} accessibilityRole="button" accessibilityLabel={`Voir ${product.name}`}><Image source={{ uri: product.image }} style={styles.productImage} /><Text style={styles.cardTitle} numberOfLines={1}>{product.name}</Text><Text style={styles.cardSubtitle}>{product.category}</Text><MarketTag size="sm" style={styles.productTag}>{product.price}</MarketTag>{product.regularPrice ? <Text style={styles.homeProductOriginalPrice}>{product.regularPrice}</Text> : null}</Pressable><Pressable style={styles.favorite} onPress={() => toggleFav(product.id)}><Heart size={17} color={colors.burgundy} fill={favorites.includes(product.id) ? colors.burgundy : 'transparent'} /></Pressable><Pressable style={styles.addToCartBtn} onPress={() => { const item = apiProducts.find((entry) => String(entry.id) === product.id); if (!item) return; addToCart({ id: product.id, name: product.name, price: getSellingProductPrice(item), image: product.image, seller: 'Orion' }); showToast(`${product.name} a été ajouté au panier.`); }}><ShoppingBag size={13} color={colors.burgundy} /><Text style={styles.addToCartText}>Ajouter</Text></Pressable></View>)}</View>}
     <View style={styles.bottomSpace} />
   </ScrollView>;
 }
@@ -344,7 +386,6 @@ const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   app: { flex: 1, width: '100%', alignSelf: 'center', backgroundColor: ui.canvas },
   flex: { flex: 1 },
-  scrollContent: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 110 },
   header: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logoWrap: { alignItems: 'flex-start' },
   logoOro: { color: colors.burgundy, fontSize: 24, fontWeight: '800', letterSpacing: -2, lineHeight: 21 },
@@ -355,31 +396,21 @@ const styles = StyleSheet.create({
   notificationDot: { position: 'absolute', top: 8, right: 8, width: 6, height: 6, backgroundColor: colors.burgundy, borderRadius: 3, borderWidth: 1, borderColor: 'white' },
   storefrontHero: { minHeight: 326, borderRadius: 23, paddingHorizontal: 19, paddingTop: 20, paddingBottom: 17, marginTop: 10, marginBottom: 15, overflow: 'hidden', justifyContent: 'space-between' },
   heroEyebrow: { color: '#F0D39F', fontSize: 9, fontWeight: '800', letterSpacing: 1, maxWidth: '80%' },
-  heroTitle: { color: '#FFFAF3', fontSize: 25, fontWeight: '900', lineHeight: 29, letterSpacing: -0.8, maxWidth: '92%', marginTop: 13 },
-  heroSubtitle: { color: '#F2DDE0', fontSize: 12, lineHeight: 17, marginTop: 8 },
-  heroButtons: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-  heroPrimaryButton: { minHeight: 40, borderRadius: 11, backgroundColor: '#FFF9F0', paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  heroPrimaryText: { color: colors.burgundy, fontSize: 10, fontWeight: '800' },
-  heroSecondaryButton: { minHeight: 40, borderRadius: 11, borderWidth: 1, borderColor: 'rgba(255,245,230,0.55)', paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
-  heroSecondaryText: { color: '#FFF9F0', fontSize: 10, fontWeight: '700' },
-  heroTrustRow: { flexDirection: 'row', gap: 16, marginTop: 18 },
-  heroTrustItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  heroTrustText: { color: '#F7E8D7', fontSize: 9, fontWeight: '600' },
   heroOrnament: { position: 'absolute', top: -30, right: -25, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.035)', alignItems: 'center', justifyContent: 'center' },
   heroOrnamentOuter: { width: 108, height: 108, borderWidth: 1, borderColor: 'rgba(240,211,159,0.48)', transform: [{ rotate: '45deg' }], alignItems: 'center', justifyContent: 'center' },
   heroOrnamentInner: { width: 66, height: 66, borderWidth: 1, borderColor: 'rgba(240,211,159,0.4)' },
   heroOrnamentDot: { position: 'absolute', bottom: 28, left: 24, width: 7, height: 7, borderRadius: 4, backgroundColor: '#E8C789' },
   heroProductVisual: { alignSelf: 'center', width: 150, height: 132, marginTop: 16, alignItems: 'center', justifyContent: 'center' },
   heroAdminImages: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', height: 136, marginTop: 18 },
-  heroAdminImage: { borderRadius: 14, borderWidth: 3, borderColor: '#FFF4E4', backgroundColor: '#F7E7D3', shadowColor: '#1E0510', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  heroAdminImage: { borderRadius: 14, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#FAF0F3', shadowColor: '#1E0510', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   heroAdminImageMain: { width: '38%', height: 132, zIndex: 2, elevation: 9 },
   heroAdminImageLeft: { width: '29%', height: 104, marginRight: -14, marginBottom: 6, zIndex: 1, transform: [{ rotate: '-7deg' }] },
   heroAdminImageRight: { width: '29%', height: 104, marginLeft: -14, marginBottom: 6, zIndex: 1, transform: [{ rotate: '7deg' }] },
   adminHomeCarousel: { paddingHorizontal: 18, gap: 10, marginTop: 14 },
-  adminHomeCarouselImage: { width: 245, height: 110, borderRadius: 13, resizeMode: 'cover', backgroundColor: '#EFE6DB' },
+  adminHomeCarouselImage: { width: 245, height: 110, borderRadius: 13, resizeMode: 'cover', backgroundColor: '#F3E1E7' },
   heroProductHalo: { position: 'absolute', width: 115, height: 115, borderRadius: 58, backgroundColor: 'rgba(245,221,188,0.88)' },
   heroProductImage: { width: '100%', height: '100%', resizeMode: 'contain', borderRadius: 14 },
-  heroProductTag: { position: 'absolute', right: -2, bottom: 2, backgroundColor: '#FFF8EC', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 5 },
+  heroProductTag: { position: 'absolute', right: -2, bottom: 2, backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 5 },
   heroProductTagText: { color: colors.burgundy, fontSize: 7, fontWeight: '900', letterSpacing: 0.5 },
   homeSearchWrap: { marginBottom: 9 },
   homeSearch: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 9, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: ui.surfaceWarm, paddingHorizontal: 13 },
@@ -388,18 +419,8 @@ const styles = StyleSheet.create({
   homeCategory: { minHeight: 35, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 10, backgroundColor: ui.surfaceWarm, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 10 },
   homeCategoryText: { color: ui.ink, fontSize: 10, fontWeight: '700' },
   homeSection: { marginBottom: 15 },
-  homeProductRail: { gap: 11, paddingBottom: 8 },
-  homeProductCard: { width: 157, backgroundColor: ui.surfaceWarm, borderWidth: 1, borderColor: colors.line, borderRadius: 15, padding: 8 },
-  homeProductImage: { width: '100%', height: 115, borderRadius: 10, backgroundColor: '#F1E9DF' },
-  homeProductCategory: { color: '#9B775C', fontSize: 8, fontWeight: '800', letterSpacing: 0.5, marginTop: 8 },
-  homeProductName: { color: colors.ink, fontSize: 11, fontWeight: '700', marginTop: 4 },
   homeProductPrice: { color: colors.burgundy, fontSize: 11, fontWeight: '900', marginTop: 5 },
-  homeProductOriginalPrice: { color: colors.muted, fontSize: 10, textDecorationLine: 'line-through', marginTop: 2 },
-  homeAddButton: { minHeight: 31, borderWidth: 1, borderColor: '#D9B7B6', borderRadius: 9, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: 8 },
-  homeAddText: { color: colors.burgundy, fontSize: 9, fontWeight: '800' },
-  sellerHomeLink: { minHeight: 47, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: '#E1C9BA', backgroundColor: '#FBF4EA', paddingHorizontal: 12, marginBottom: 18 },
-  sellerHomeLinkText: { flex: 1, color: colors.burgundy, fontSize: 11, fontWeight: '800' },
-  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#7F1033', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#8A1538', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: 'white', fontWeight: '700', fontSize: 11 },
   greetingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 18 },
   eyebrow: { color: colors.muted, letterSpacing: 1.4, fontSize: 10, fontWeight: '600', marginBottom: 7 },
@@ -428,8 +449,6 @@ const styles = StyleSheet.create({
   secondaryText: { color: colors.muted, fontSize: 10, fontWeight: '600' },
   moreIcon: { position: 'absolute', right: 10, top: 11 },
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginTop: 3 },
-  sectionHeading: { color: colors.ink, fontSize: 16, fontWeight: '700' },
-  sectionAction: { color: colors.burgundy, fontSize: 11, fontWeight: '700' },
   salesCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 16, flexDirection: 'row', justifyContent: 'space-between', marginBottom: 25 },
   mutedLabel: { color: colors.muted, fontSize: 11 },
   salesAmount: { color: colors.ink, fontSize: 19, fontWeight: '800', marginTop: 7 },
@@ -440,7 +459,6 @@ const styles = StyleSheet.create({
   chartLine: { position: 'absolute', left: 0, right: 0, bottom: 37, borderTopColor: colors.burgundy, borderTopWidth: 2, transform: [{ rotate: '-9deg' }] },
   chartDot: { position: 'absolute', right: 10, bottom: 46, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.burgundy },
   opportunityCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
-  opportunityIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.burgundySoft, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   opportunityAction: { color: colors.burgundy, fontSize: 10, fontWeight: '800', marginTop: 5 },
   cardTitle: { color: colors.ink, fontSize: 12, fontWeight: '700' },
   cardSubtitle: { color: colors.muted, fontSize: 10, marginTop: 4 },
@@ -539,17 +557,17 @@ const styles = StyleSheet.create({
   searchBar: { height: 48, borderWidth: 1, borderColor: colors.line, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, marginBottom: 15 },
   searchPlaceholder: { color: colors.muted, fontSize: 11 },
   chips: { gap: 8, paddingBottom: 25 },
-  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: 15, paddingHorizontal: 13, paddingVertical: 8, color: colors.muted, fontSize: 10, overflow: 'hidden' },
-  chipActive: { backgroundColor: colors.burgundy, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 8, color: 'white', fontSize: 10, overflow: 'hidden', fontWeight: '700' },
+  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: 999, backgroundColor: ui.surface, paddingHorizontal: 14, paddingVertical: 9, color: ui.ink, fontSize: 12, fontWeight: '700', overflow: 'hidden' },
+  chipActive: { backgroundColor: colors.burgundy, borderRadius: 999, paddingHorizontal: 15, paddingVertical: 9, color: 'white', fontSize: 12, overflow: 'hidden', fontWeight: '800' },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   productCard: { width: '47%', position: 'relative', marginBottom: 12 },
-  productImage: { width: '100%', height: 175, borderRadius: 15, marginBottom: 8 },
+  productImage: { width: '100%', height: 175, borderRadius: 16, marginBottom: 8, backgroundColor: ui.soft },
   favorite: { position: 'absolute', top: 10, right: 10, width: 29, height: 29, borderRadius: 15, backgroundColor: ui.surface, alignItems: 'center', justifyContent: 'center' },
   productPrice: { color: colors.burgundy, fontSize: 13, fontWeight: '800', marginTop: 6 },
-  addToCartBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: colors.burgundy, borderRadius: 10, paddingVertical: 8, marginTop: 9 },
+  addToCartBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: colors.burgundy, borderRadius: 999, paddingVertical: 8, marginTop: 10 },
   addToCartText: { color: colors.burgundy, fontSize: 11, fontWeight: '800' },
   profileHeader: { flexDirection: 'row', alignItems: 'center', paddingVertical: 18 },
-  profileAvatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#7F1033', alignItems: 'center', justifyContent: 'center', marginRight: 13 },
+  profileAvatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#8A1538', alignItems: 'center', justifyContent: 'center', marginRight: 13 },
   profileAvatarText: { color: 'white', fontSize: 19, fontWeight: '800' },
   profileName: { color: colors.ink, fontSize: 19, fontWeight: '800' },
   verifiedRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
@@ -587,6 +605,97 @@ const styles = StyleSheet.create({
   momentTime: { color: colors.muted, fontSize: 10 },
   dashboardCta: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.ink, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 18 },
   dashboardCtaText: { color: 'white', fontSize: 13, fontWeight: '800', flex: 1 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 110 },
+  hero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 30, marginTop: 10, marginBottom: 18 },
+  heroTitle: { color: '#FFFFFF', fontSize: 32, fontWeight: '800', lineHeight: 34, letterSpacing: -1 },
+  heroSubtitle: { color: '#F6DFE6', fontSize: 14, lineHeight: 20, marginTop: 14 },
+  showcase: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', height: 170, marginTop: 20 },
+  showcaseCard: { width: '35%', borderRadius: 16, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: '#FFFFFF', overflow: 'visible', shadowColor: '#1E030C', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  showcasePhoto: { backgroundColor: ui.canvas },
+  showcaseLeft: { height: 132, marginRight: -12, transform: [{ rotate: '-7deg' }], zIndex: 1 },
+  showcaseMiddle: { height: 160, zIndex: 2, elevation: 10 },
+  showcaseRight: { height: 132, marginLeft: -12, transform: [{ rotate: '7deg' }], zIndex: 1 },
+  showcaseImage: { width: '100%', height: '100%', borderRadius: 13 },
+  showcaseImageContain: { resizeMode: 'contain' },
+  showcaseTag: { position: 'absolute', bottom: -10, left: -4, paddingLeft: 14, paddingRight: 7 },
+  showcaseTagText: { fontSize: 10 },
+  heroButtons: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 26 },
+  heroPrimaryButton: { minHeight: 46, borderRadius: 999, backgroundColor: ui.gold, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  heroPrimaryText: { color: ui.onGold, fontSize: 14, fontWeight: '800' },
+  heroSecondaryButton: { minHeight: 46, borderRadius: 999, borderWidth: 1.5, borderColor: '#FFFFFF', paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  heroSecondaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  heroTrustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 18 },
+  heroTrustItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heroTrustText: { color: '#F6DFE6', fontSize: 12, fontWeight: '700' },
+  marquee: { marginHorizontal: -16, backgroundColor: ui.gold, marginBottom: 18 },
+  marqueeRow: { gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  marqueePill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 999, paddingVertical: 5, paddingLeft: 5, paddingRight: 14 },
+  marqueeImage: { width: 38, height: 38, borderRadius: 19 },
+  marqueeName: { color: ui.ink, fontSize: 12, fontWeight: '700', maxWidth: 120 },
+  marqueePrice: { color: ui.brand, fontSize: 11, fontWeight: '800' },
+  doors: { gap: 10, marginBottom: 22 },
+  door: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line, borderRadius: 18, padding: 12 },
+  doorIcon: { width: 46, height: 46, borderRadius: 14, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  doorTitle: { color: ui.brand, fontSize: 17, fontWeight: '800' },
+  doorCopy: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  categoryRow: { gap: 10, paddingBottom: 22 },
+  categoryTile: { width: 104, backgroundColor: ui.surface, borderRadius: 16, borderWidth: 1, borderColor: ui.line, padding: 6 },
+  categoryPhoto: { width: '100%', height: 84, borderRadius: 12 },
+  categoryName: { color: ui.ink, fontSize: 12, fontWeight: '800', marginTop: 7, marginBottom: 2, textAlign: 'center' },
+  stallRow: { gap: 12, paddingBottom: 22 },
+  stallCard: { width: 230, backgroundColor: ui.surface, borderRadius: 20, borderWidth: 1, borderColor: ui.line, padding: 12, gap: 10 },
+  stallHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stallLogo: { width: 42, height: 42, borderRadius: 21, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  stallInitial: { color: ui.gold, fontSize: 18, fontWeight: '800' },
+  stallName: { color: ui.ink, fontSize: 14, fontWeight: '800' },
+  stallMeta: { color: colors.muted, fontSize: 11, marginTop: 1 },
+  stallItems: { flexDirection: 'row', gap: 6 },
+  stallItem: { flex: 1, height: 62, borderRadius: 10 },
+  stallSoon: { minHeight: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: ui.line, borderRadius: 12, backgroundColor: ui.canvas, paddingHorizontal: 10 },
+  stallSoonText: { flex: 1, color: ui.brand, fontSize: 12, fontWeight: '700' },
+  stallVisit: { color: ui.brand, fontSize: 12, fontWeight: '800' },
+  selection: { position: 'relative', marginBottom: 18 },
+  selectionBand: { top: 70, left: -16, right: -16, height: 170 },
+  emptyNote: { color: colors.muted, fontSize: 13, marginBottom: 14 },
+  homeProductRail: { gap: 12, paddingBottom: 10 },
+  homeProductCard: { width: 160, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line, borderRadius: 18, padding: 8 },
+  homeProductImage: { width: '100%', height: 128, borderRadius: 12, backgroundColor: ui.soft },
+  homeProductCategory: { color: ui.goldDeep, fontSize: 10, fontWeight: '800', marginTop: 8 },
+  homeProductName: { color: ui.ink, fontSize: 13, fontWeight: '700', marginTop: 3, marginBottom: 8 },
+  homeProductTag: { marginLeft: 2 },
+  homeProductOriginalPrice: { color: colors.muted, fontSize: 10, textDecorationLine: 'line-through', marginTop: 4 },
+  homeAddButton: { minHeight: 34, borderRadius: 999, backgroundColor: ui.brand, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 10 },
+  homeAddText: { color: ui.onBrand, fontSize: 12, fontWeight: '800' },
+  sellerHomeLink: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: ui.line, backgroundColor: ui.surface, paddingHorizontal: 14, marginBottom: 18 },
+  sellerHomeLinkText: { flex: 1, color: ui.brand, fontSize: 13, fontWeight: '800' },
+  missions: { borderRadius: 24, paddingHorizontal: 18, paddingTop: 22, paddingBottom: 30, marginBottom: 22, gap: 10 },
+  missionsTitle: { color: '#FFFFFF', fontSize: 23, fontWeight: '800', lineHeight: 27 },
+  missionEmpty: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, gap: 10, marginTop: 6 },
+  missionEmptyText: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  missionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14 },
+  missionType: { alignSelf: 'flex-start', color: ui.brand, backgroundColor: ui.soft, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3, fontSize: 11, fontWeight: '700' },
+  missionTitle: { color: ui.ink, fontSize: 14, fontWeight: '800', marginTop: 6 },
+  missionsButton: { alignSelf: 'flex-start', minHeight: 44, borderRadius: 999, backgroundColor: ui.gold, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  listCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line, borderRadius: 16, padding: 12, marginBottom: 8 },
+  opportunityIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: ui.soft, alignItems: 'center', justifyContent: 'center' },
+  mediaRow: { flexDirection: 'row', gap: 10, marginTop: 14, marginBottom: 22 },
+  mediaCard: { flex: 1, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line, borderRadius: 18, padding: 14, gap: 6 },
+  mediaTitle: { color: ui.brand, fontSize: 15, fontWeight: '800', marginTop: 4 },
+  sell: { borderRadius: 24, padding: 20, gap: 10 },
+  sellTitle: { color: ui.onGold, fontSize: 24, fontWeight: '800', lineHeight: 28 },
+  sellText: { color: '#5B2A36', fontSize: 14, lineHeight: 20, marginBottom: 4 },
+  sellStep: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sellStepNumber: { width: 32, height: 32, borderRadius: 16, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  sellStepNumberText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  sellStepText: { color: ui.onGold, fontSize: 15, fontWeight: '800' },
+  sellButton: { alignSelf: 'flex-start', minHeight: 46, borderRadius: 999, backgroundColor: ui.burgundy, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  sellButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  sectionHeading: { color: ui.brand, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  sectionAction: { color: ui.brand, fontSize: 12, fontWeight: '800' },
+  marketHero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 30, marginTop: 12, marginBottom: 16 },
+  marketSearch: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 999, backgroundColor: '#FFFFFF', paddingHorizontal: 16, marginTop: 18 },
+  marketSearchInput: { flex: 1, color: ui.ink, fontSize: 14 },
+  productTag: { marginTop: 6, marginLeft: 2 },
 });
 
 const darkStyles = StyleSheet.create({ canvas: { backgroundColor: '#15161B' }, bottomNav: { backgroundColor: '#18191F', borderTopColor: '#2B2D35' } });

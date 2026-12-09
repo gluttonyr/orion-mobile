@@ -24,7 +24,7 @@ function getTypeTone(type: string): ChipTone {
 const GRADIENT_MAP: Record<ChipTone, [string, string]> = {
   // Couleurs fixes : le bandeau garde le même rendu en clair et en sombre (texte blanc).
   info: ['#8A6D5B', '#5A2236'],
-  success: ['#B8893F', '#765724'],
+  success: ['#E8A93A', '#765724'],
   primary: ['#B4466A', '#68102D'],
   warning: ['#C88728', '#96732E'],
   secondary: ['#D2A766', '#765724'],

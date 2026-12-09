@@ -7,6 +7,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { BottomTabInset, Palette, Radius, Spacing, Typography } from "@/constants/theme";
 import { formatCurrency } from "@/lib/format";
 import { Button, Card, EmptyState } from "@/components/ui";
+import { ui } from "@/constants/scheme";
+import { MarketTag } from "@/components/orion/Motifs";
 
 export default function CartScreen() {
   const router = useRouter();
@@ -101,8 +103,9 @@ export default function CartScreen() {
         </View>
 
         {/* Order Summary */}
-        <Card style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>Résumé de la commande</Text>
+        {/* Le ticket de caisse : pointillés, bas dentelé, total sur étiquette or */}
+        <View style={styles.ticket}>
+          <Text style={styles.summaryTitle}>Votre ticket</Text>
 
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Sous-total</Text>
@@ -110,17 +113,17 @@ export default function CartScreen() {
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Livraison</Text>
-            <Text style={[styles.summaryValue, { color: Palette.secondary[600] }]}>Gratuite</Text>
+            <Text style={styles.summaryValue}>Calculée au paiement</Text>
           </View>
           <View style={[styles.summaryRow, styles.summaryTotal]}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>{formatCurrency(getTotalPrice())}</Text>
+            <MarketTag size="lg">{formatCurrency(getTotalPrice())}</MarketTag>
           </View>
 
           <Button
             title="Passer au paiement"
             onPress={() => router.push("/checkout" as any)}
-            variant="secondary"
+            variant="primary"
             size="lg"
             icon="arrow-forward"
             iconPosition="right"
@@ -138,25 +141,22 @@ export default function CartScreen() {
 
           {/* Trust badges */}
           <View style={styles.trustSection}>
-            {[
-              "Paiement 100% sécurisé",
-              "Livraison gratuite",
-              "Garantie satisfait ou remboursé",
-            ].map((t) => (
+            {([["shield-checkmark-outline", "Argent protégé jusqu’à la remise du colis"], ["qr-code-outline", "Remise par code QR au vendeur"]] as const).map(([icon, t]) => (
               <View key={t} style={styles.trustRow}>
-                <Ionicons name="checkmark-circle" size={16} color={Palette.secondary[500]} />
+                <Ionicons name={icon} size={16} color={ui.brand} />
                 <Text style={styles.trustText}>{t}</Text>
               </View>
             ))}
           </View>
-        </Card>
+          <View style={styles.pinking} pointerEvents="none">{Array.from({ length: 18 }, (_, index) => <View key={index} style={styles.pinkingDot} />)}</View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: Palette.background },
+  flex: { flex: 1, backgroundColor: ui.canvas },
   emptyCenter: { flex: 1, justifyContent: "center", paddingBottom: BottomTabInset },
   itemsList: { paddingHorizontal: Spacing.four, gap: Spacing.three, marginTop: Spacing.three },
   cartItem: { flexDirection: "row", gap: Spacing.three },
@@ -175,14 +175,15 @@ const styles = StyleSheet.create({
   unitPrice: { fontSize: 11, color: Palette.textSecondary },
   totalItemPrice: { fontSize: 16, fontWeight: "800", color: Palette.primary[500] },
   clearBtn: { alignSelf: "flex-start", marginTop: Spacing.two },
-  summaryCard: { margin: Spacing.four, marginTop: Spacing.five },
-  summaryTitle: { fontSize: Typography.h3.fontSize, fontWeight: "700", color: Palette.text, marginBottom: Spacing.four },
+  ticket: { margin: Spacing.four, marginTop: Spacing.five, backgroundColor: ui.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: Spacing.five, paddingTop: Spacing.five, paddingBottom: Spacing.seven, overflow: "hidden" },
+  summaryTitle: { fontSize: 22, fontWeight: "800", color: ui.brand, marginBottom: Spacing.four, paddingBottom: Spacing.three, borderBottomWidth: 2, borderStyle: "dashed", borderBottomColor: ui.line },
+  pinking: { position: "absolute", left: 0, right: 0, bottom: -9, flexDirection: "row", justifyContent: "space-between" },
+  pinkingDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: ui.canvas },
   summaryRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: Spacing.three },
   summaryLabel: { fontSize: 14, color: Palette.textSecondary },
   summaryValue: { fontSize: 14, fontWeight: "600", color: Palette.text },
-  summaryTotal: { borderTopWidth: 1, borderTopColor: Palette.border, paddingTop: Spacing.three, marginBottom: Spacing.four },
+  summaryTotal: { alignItems: "center", borderTopWidth: 2, borderStyle: "dashed", borderTopColor: ui.line, paddingTop: Spacing.four, marginBottom: Spacing.four },
   totalLabel: { fontSize: 16, fontWeight: "700", color: Palette.text },
-  totalValue: { fontSize: 22, fontWeight: "800", color: Palette.primary[500] },
   checkoutBtn: { marginBottom: Spacing.two },
   continueBtn: { marginBottom: Spacing.five },
   trustSection: { borderTopWidth: 1, borderTopColor: Palette.border, paddingTop: Spacing.four, gap: Spacing.three },
