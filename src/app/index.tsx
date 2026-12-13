@@ -29,6 +29,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { DashboardLayout } from '@/components/dashboard/layout';
 import { DashboardHome } from '@/components/dashboard/screens/home';
 import { StoresScreen } from '@/components/dashboard/screens/stores';
@@ -139,93 +140,98 @@ function SectionTitle({ title, action, onPress }: { title: string; action?: stri
   );
 }
 
-function HomeScreen({ onTab, displayName, isSeller, onOpenWallet }: { onTab: (tab: Tab) => void; displayName: string; isSeller: boolean; onOpenProfile: () => void; onOpenOpportunities: () => void; onViewOpportunity: (id: string) => void; onOpenMessages: () => void; onOpenWallet: () => void }) {
+/**
+ * Vitrine de la maquette « La vitrine vivante » (B · Accueil), reproduite à l'identique :
+ * mêmes photos, mêmes étals, mêmes prix, mêmes dispositions.
+ * Contenu de présentation : il sera branché sur le catalogue réel ensuite.
+ */
+const vitrine = {
+  stalls: [
+    { name: 'Atelier Ewé', image: require('../../assets/images/vitrine/atelier-ewe.jpg'), live: true },
+    { name: 'Karité d’Or', image: require('../../assets/images/vitrine/karite-dor.jpg') },
+    { name: 'Saveurs Kloto', image: require('../../assets/images/vitrine/saveurs-kloto.jpg') },
+    { name: 'Tech Agoè', image: require('../../assets/images/vitrine/tech-agoe.jpg'), muted: true },
+  ],
+  pills: ['Tout', 'Mode', 'Beauté', 'Épicerie'],
+  featured: { name: 'Sac à main en cuir', meta: 'Atelier Ewé · Lomé', price: '22 000 FCFA', image: require('../../assets/images/vitrine/sac-cuir.jpg') },
+  columns: [
+    [
+      { name: 'Sac tressé orange', price: '15 000 FCFA', height: 190, image: require('../../assets/images/vitrine/sac-tresse.jpg') },
+      { name: 'Pots en céramique', price: '9 000 FCFA', height: 140, image: require('../../assets/images/vitrine/pots-ceramique.jpg') },
+    ],
+    [
+      { name: 'Montre connectée', price: '45 000 FCFA', height: 140, image: require('../../assets/images/vitrine/montre.jpg') },
+      { name: 'Baskets de course', price: '24 900 FCFA', height: 190, image: require('../../assets/images/vitrine/baskets.jpg') },
+    ],
+  ],
+};
+
+function HomeScreen({ onTab }: { onTab: (tab: Tab) => void; displayName: string; isSeller: boolean; onOpenProfile: () => void; onOpenOpportunities: () => void; onViewOpportunity: (id: string) => void; onOpenMessages: () => void; onOpenWallet: () => void }) {
   const router = useRouter();
   const { getTotalItems } = useCart();
-  const { products: apiProducts, loading: productsLoading, error: productsError } = useProducts();
-  const [siteImages, setSiteImages] = useState<PublicSiteImages>({ heroImages: [], carouselImages: [] });
-  const [stores, setStores] = useState<Boutique[]>([]);
-  const [category, setCategory] = useState('Tout');
-  const products = apiProducts.map(toDesignProduct);
-  const categories = ['Tout', ...Array.from(new Set(products.map((product) => product.category).filter(Boolean))).slice(0, 7)];
-  const visible = products.filter((product) => category === 'Tout' || product.category === category);
-  const featured = visible[0];
-  const feed = visible.slice(1, 13);
-  const heroImage = siteImages.heroImages.map(uploadedImageUrl).find(Boolean);
-  const stalls = stores.filter((store) => store.active !== false).slice(0, 10).map((store) => {
-    const firstItem = apiProducts.find((item) => item.boutiqueId === store.id || (item.boutiqueId == null && store.proprietaireId != null && item.proprietaireId === store.proprietaireId));
-    return { store, image: uploadedImageUrl(store.logo) || (firstItem ? toDesignProduct(firstItem).image : '') };
-  });
-  const firstName = displayName.split(/\s+/)[0];
-  useEffect(() => { let mounted = true; publicSiteSettingsApi.get('/').then(({ data }) => { if (mounted) setSiteImages(toSiteImages(data)); }).catch(() => undefined); return () => { mounted = false; }; }, []);
-  useEffect(() => { let mounted = true; boutiqueService.getAll().then((rows) => { if (mounted) setStores(Array.isArray(rows) ? rows : []); }).catch(() => undefined); return () => { mounted = false; }; }, []);
-  const openProduct = (id: string) => router.push(`/(client)/product/${id}` as any);
-  const columns = [feed.filter((_, index) => index % 2 === 0), feed.filter((_, index) => index % 2 === 1)];
+  const [pill, setPill] = useState('Tout');
   const cartCount = getTotalItems();
+  const openMarket = () => onTab('marketplace');
 
   return (
     <ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
-      {/* En-tête : la marque, la recherche, le panier */}
+      {/* En-tête : marque, recherche, panier */}
       <View style={styles.homeHeader}>
-        <View>
-          <Text style={styles.wordmark}>Orion</Text>
-          <Text style={styles.greeting}>{firstName ? `Bonjour ${firstName}` : 'Les boutiques d’ici'}</Text>
-        </View>
+        <Text style={styles.wordmark} accessibilityRole="header">Orion</Text>
         <View style={styles.headerActions}>
-          <RoundButton label="Rechercher" onPress={() => onTab('marketplace')}><Search size={20} color={ui.ink} strokeWidth={2} /></RoundButton>
-          <RoundButton label={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`} badge={cartCount} onPress={() => router.push('/(client)/cart' as any)}><ShoppingBag size={20} color={ui.ink} strokeWidth={1.9} /></RoundButton>
+          <RoundButton label="Rechercher" onPress={openMarket}><Search size={20} color="#1E1719" strokeWidth={2} /></RoundButton>
+          <RoundButton label={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`} badge={cartCount} onPress={() => router.push('/(client)/cart' as any)}><ShoppingBag size={20} color="#1E1719" strokeWidth={1.9} /></RoundButton>
         </View>
       </View>
 
-      {/* Les étals, comme des stories : le direct d'abord, puis les boutiques */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stories}>
-        <StoryRing label="En direct" badge="Live" onPress={() => onTab('live')} icon={<Radio size={24} color={ui.gold} />} />
-        {stalls.map(({ store, image }) => <StoryRing key={store.id} label={store.nom} uri={image || undefined} onPress={() => router.push(`/(client)/store/${store.id}` as any)} />)}
-      </ScrollView>
+      {/* Les étals, comme des stories */}
+      <View style={styles.stories}>
+        {vitrine.stalls.map((stall) => (
+          <Pressable key={stall.name} style={styles.stall} onPress={stall.live ? () => onTab('live') : openMarket} accessibilityRole="button" accessibilityLabel={stall.name}>
+            <View>
+              {stall.muted ? <View style={[styles.stallRing, styles.stallRingMuted]} /> : <LinearGradient colors={['#E8A93A', '#8A1538', '#E8A93A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.stallRing} />}
+              <Image source={stall.image} style={styles.stallImage} />
+              {stall.live ? <View style={styles.stallLive}><Text style={styles.stallLiveText}>Live</Text></View> : null}
+            </View>
+            <Text style={styles.homeStallName}>{stall.name}</Text>
+          </Pressable>
+        ))}
+      </View>
 
-      {categories.length > 1 ? <Pills items={categories.map((name) => ({ key: name, label: name }))} value={category} onChange={setCategory} style={styles.homePills} /> : null}
+      {/* Filtres en pastilles */}
+      <View style={styles.homePills}>
+        {vitrine.pills.map((name) => {
+          const active = pill === name;
+          return <Pressable key={name} onPress={() => setPill(name)} style={[styles.homePill, active && styles.homePillActive]} accessibilityRole="button" accessibilityState={{ selected: active }}><Text style={[styles.homePillText, active && styles.homePillTextActive]}>{name}</Text></Pressable>;
+        })}
+      </View>
 
       {/* À la une : une grande photo */}
-      {featured ? (
-        <Pressable style={styles.featured} onPress={() => openProduct(featured.id)} accessibilityRole="button" accessibilityLabel={`Voir ${featured.name}`}>
-          <Image source={{ uri: featured.image }} style={styles.featuredImage} />
-          <View style={styles.featuredChip}><Text style={styles.featuredChipText}>À la une</Text></View>
-          <View style={styles.featuredCard}>
-            <View style={styles.flex}><Text style={styles.featuredName} numberOfLines={1}>{featured.name}</Text><Text style={styles.featuredMeta} numberOfLines={1}>{featured.category}</Text></View>
-            <PricePill>{featured.price}</PricePill>
+      <Pressable style={styles.featured} onPress={openMarket} accessibilityRole="button" accessibilityLabel={`Voir ${vitrine.featured.name}`}>
+        <Image source={vitrine.featured.image} style={styles.featuredImage} accessibilityLabel={vitrine.featured.name} />
+        <View style={styles.featuredChip}><Text style={styles.featuredChipText}>Fait au Togo</Text></View>
+        <View style={styles.featuredCard}>
+          <View style={styles.flex}>
+            <Text style={styles.featuredName} numberOfLines={1}>{vitrine.featured.name}</Text>
+            <Text style={styles.featuredMeta} numberOfLines={1}>{vitrine.featured.meta}</Text>
           </View>
-        </Pressable>
-      ) : heroImage ? (
-        <View style={[styles.featured, styles.featuredPhoto]}><Image source={{ uri: heroImage }} style={[styles.featuredImage, styles.featuredContain]} /></View>
-      ) : null}
-
-      {/* Le fil en mosaïque */}
-      {productsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 24 }} /> : productsError ? <Text style={styles.emptyNote}>{productsError}</Text> : products.length === 0 ? (
-        <View style={styles.emptyCard}><Store size={22} color={ui.brand} /><Text style={styles.emptyCardText}>Les boutiques d’ici préparent leurs vitrines. Revenez bientôt.</Text></View>
-      ) : (
-        <View style={styles.mosaic}>
-          {columns.map((column, columnIndex) => (
-            <View key={columnIndex} style={styles.mosaicColumn}>
-              {column.map((product, index) => (
-                <Pressable key={product.id} onPress={() => openProduct(product.id)} accessibilityRole="button" accessibilityLabel={`Voir ${product.name}`} style={[styles.tile, { height: (index + columnIndex) % 2 === 0 ? 200 : 150 }]}>
-                  <Image source={{ uri: product.image }} style={styles.tileImage} />
-                  <PricePill tone="white" style={styles.tilePrice}>{product.price}</PricePill>
-                </Pressable>
-              ))}
-            </View>
-          ))}
+          <View style={styles.featuredPrice}><Text style={styles.featuredPriceText}>{vitrine.featured.price}</Text></View>
         </View>
-      )}
-
-      {/* Une seule invitation à vendre, discrète */}
-      <Pressable style={styles.sellCard} onPress={isSeller ? onOpenWallet : () => router.push('/(auth)/register' as any)} accessibilityRole="button">
-        <View style={styles.flex}>
-          <Text style={styles.sellCardTitle}>{isSeller ? 'Votre étal sur Orion' : 'Vous vendez au marché ?'}</Text>
-          <Text style={styles.sellCardText}>{isSeller ? 'Produits, commandes et gains au même endroit.' : 'Ouvrez votre boutique en quelques minutes.'}</Text>
-        </View>
-        <View style={styles.sellCardButton}><ArrowRight size={18} color={ui.onGold} /></View>
       </Pressable>
-      <View style={styles.bottomSpace} />
+
+      {/* Fil en mosaïque */}
+      <View style={styles.mosaic}>
+        {vitrine.columns.map((column, columnIndex) => (
+          <View key={columnIndex} style={styles.mosaicColumn}>
+            {column.map((item) => (
+              <Pressable key={item.name} onPress={openMarket} accessibilityRole="button" accessibilityLabel={`Voir ${item.name}`} style={[styles.tile, { height: item.height }]}>
+                <Image source={item.image} style={styles.tileImage} accessibilityLabel={item.name} />
+                <View style={styles.tilePrice}><Text style={styles.tilePriceText}>{item.price}</Text></View>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </View>
     </ScrollView>
   );
 }
@@ -411,7 +417,7 @@ export default function Index() {
   const screen = tab === 'home' ? <HomeScreen onTab={setTab} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} onOpenProfile={() => setTab('profile')} onOpenOpportunities={() => router.push('/(client)/opportunities')} onViewOpportunity={(id) => router.push(`/(client)/opportunities/${id}` as any)} onOpenMessages={() => !user ? router.push('/login') : user.role === 'COMMERCANT' ? openDashboard('messages') : router.push('/(client)/messages')} onOpenWallet={() => user?.role === 'COMMERCANT' ? openDashboard() : Alert.alert('Espace commerçant', 'Cette section est réservée aux comptes commerçants.')} /> : tab === 'shorts' ? <ShortsScreen refreshKey={shortRefreshKey} onCreate={() => { void openClip(); }} /> : tab === 'live' ? <LiveCenterScreen onCreateClip={openClip} onOpenProfile={() => setTab('profile')} /> : tab === 'marketplace' ? <MarketplaceScreen /> : !user ? <GuestProfileScreen /> : <ProfileScreen onTab={setTab} onDashboard={openDashboard} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} />;
   return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={[styles.app, dark && darkStyles.canvas, { maxWidth: contentWidth }]}>{screen}<View style={styles.floatingNav}>{(() => {
   const tabs: { key: Tab | 'missions'; label: string; icon: typeof Home }[] = [{ key: 'home', label: 'Accueil', icon: Home }, { key: 'marketplace', label: 'Marché', icon: LayoutGrid }, { key: 'shorts', label: 'Shorts', icon: CirclePlay }, { key: 'missions', label: 'Missions', icon: Briefcase }, { key: 'profile', label: 'Profil', icon: UserRound }];
-  const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={[styles.floatingItem, active && styles.floatingItemActive]} onPress={() => item.key === 'missions' ? router.push('/(client)/opportunities' as any) : setTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }} android_ripple={null}><Icon size={20} color={active ? ui.onGold : '#F6DFE6'} strokeWidth={active ? 2.4 : 1.9} />{active ? <Text style={styles.floatingLabel} numberOfLines={1}>{item.label}</Text> : null}</Pressable>; };
+  const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={[styles.floatingItem, active && styles.floatingItemActive]} onPress={() => item.key === 'missions' ? router.push('/(client)/opportunities' as any) : setTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }} android_ripple={null}><Icon size={active ? 18 : 20} color={active ? '#3A0817' : '#F6DFE6'} strokeWidth={active ? 2.3 : 1.9} /></Pressable>; };
   return <>{tabs.map(renderTab)}</>;
 })()}</View></View><ShortComposer visible={clipVisible} asset={shortAsset} onClose={closeComposer} onPublished={onShortPublished} onChooseAnother={openClip} /></SafeAreaView>;
 }
@@ -447,35 +453,49 @@ const styles = StyleSheet.create({
   profileRoleB: { color: ui.goldDeep, fontSize: 13, fontWeight: '800', marginTop: 2 },
   logoutB: { marginHorizontal: 20, marginTop: 24, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: ui.line, alignItems: 'center', justifyContent: 'center' },
   logoutBText: { color: ui.brand, fontSize: 15, fontWeight: '800' },
-  homeContent: { paddingTop: 6, paddingBottom: 120 },
-  homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 10 },
-  wordmark: { color: ui.brand, fontSize: 30, fontWeight: '800', letterSpacing: -1, lineHeight: 34 },
+  homeContent: { paddingBottom: 120 },
+  featuredPrice: { backgroundColor: '#8A1538', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  featuredPriceText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  tilePriceText: { color: '#8A1538', fontSize: 12, fontWeight: '800' },
+  stall: { width: 70, alignItems: 'center', gap: 6 },
+  stallRing: { width: 66, height: 66, borderRadius: 33 },
+  stallRingMuted: { backgroundColor: '#ECDDE2' },
+  stallImage: { position: 'absolute', top: 3, left: 3, width: 60, height: 60, borderRadius: 30, borderWidth: 3, borderColor: '#FAF0F3' },
+  stallLive: { position: 'absolute', bottom: -6, alignSelf: 'center', backgroundColor: '#8A1538', borderRadius: 6, borderWidth: 2, borderColor: '#FAF0F3', paddingHorizontal: 6, paddingVertical: 1 },
+  stallLiveText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  homeStallName: { width: 86, textAlign: 'center', color: '#1E1719', fontSize: 12, fontWeight: '700' },
+  homePill: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: '#ECDDE2', backgroundColor: '#FFFFFF' },
+  homePillActive: { backgroundColor: '#8A1538', borderColor: '#8A1538' },
+  homePillText: { color: '#1E1719', fontSize: 13, fontWeight: '700' },
+  homePillTextActive: { color: '#FFFFFF', fontWeight: '800' },
+  homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 18 },
+  wordmark: { color: '#8A1538', fontSize: 28, fontWeight: '800', letterSpacing: -1 },
   greeting: { color: ui.muted, fontSize: 13, fontWeight: '600' },
-  stories: { gap: 12, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 4 },
-  homePills: { paddingTop: 16 },
-  featured: { marginHorizontal: 20, marginTop: 16, height: 240, borderRadius: 24, overflow: 'hidden', backgroundColor: ui.soft },
+  stories: { flexDirection: 'row', gap: 14, paddingHorizontal: 20, paddingTop: 16 },
+  homePills: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 18 },
+  featured: { marginHorizontal: 20, marginTop: 16, height: 230, borderRadius: 24, overflow: 'hidden', backgroundColor: '#ECDDE2' },
   featuredPhoto: { backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line },
   featuredImage: { width: '100%', height: '100%' },
   featuredContain: { resizeMode: 'contain' },
-  featuredChip: { position: 'absolute', top: 14, left: 14, backgroundColor: ui.gold, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  featuredChipText: { color: ui.onGold, fontSize: 12, fontWeight: '800' },
-  featuredCard: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
+  featuredChip: { position: 'absolute', top: 14, left: 14, backgroundColor: '#E8A93A', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  featuredChipText: { color: '#3A0817', fontSize: 12, fontWeight: '800' },
+  featuredCard: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
   featuredName: { color: '#1E1719', fontSize: 15, fontWeight: '800' },
   featuredMeta: { color: '#6B5A60', fontSize: 12, marginTop: 1 },
   mosaic: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12 },
   mosaicColumn: { flex: 1, gap: 12 },
-  tile: { borderRadius: 20, overflow: 'hidden', backgroundColor: ui.soft },
+  tile: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#ECDDE2' },
   tileImage: { width: '100%', height: '100%' },
-  tilePrice: { position: 'absolute', left: 10, bottom: 10 },
+  tilePrice: { position: 'absolute', left: 10, bottom: 10, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
   emptyCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 16, backgroundColor: ui.surface, borderRadius: 20, borderWidth: 1, borderColor: ui.line, padding: 16 },
   emptyCardText: { flex: 1, color: ui.muted, fontSize: 14, lineHeight: 20 },
   sellCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 20, backgroundColor: '#3A0817', borderRadius: 22, padding: 16 },
   sellCardTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   sellCardText: { color: '#F6DFE6', fontSize: 13, marginTop: 2 },
   sellCardButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center' },
-  floatingNav: { position: 'absolute', left: 16, right: 16, bottom: 16, height: 66, borderRadius: 33, backgroundColor: '#3A0817', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, shadowColor: '#1E030C', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
-  floatingItem: { height: 48, minWidth: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
-  floatingItemActive: { backgroundColor: ui.gold, paddingHorizontal: 14 },
+  floatingNav: { position: 'absolute', left: 20, right: 20, bottom: 22, height: 66, borderRadius: 33, backgroundColor: '#3A0817', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 6 },
+  floatingItem: { height: 48, minWidth: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  floatingItemActive: { backgroundColor: '#E8A93A', paddingHorizontal: 14 },
   floatingLabel: { color: ui.onGold, fontSize: 13, fontWeight: '800' },
   loginPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: ui.brand, paddingHorizontal: 14, paddingVertical: 9 },
   loginPillText: { color: ui.onBrand, fontSize: 13, fontWeight: '800' },

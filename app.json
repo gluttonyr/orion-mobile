@@ -32,14 +32,14 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#7F1033",
+          "backgroundColor": "#8A1538",
           "imageWidth": 120,
           "resizeMode": "contain",
           "android": {
-            "backgroundColor": "#7F1033"
+            "backgroundColor": "#8A1538"
           },
           "ios": {
-            "backgroundColor": "#7F1033"
+            "backgroundColor": "#8A1538"
           },
           "image": "./assets/images/splash-icon.png"
         }
