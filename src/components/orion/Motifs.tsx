@@ -56,19 +56,9 @@ export function BogolanBand({ style }: { style?: StyleProp<ViewStyle> }) {
   return <Tiled source={tiles.couleur} tileWidth={160} tileHeight={160} style={[styles.band, style]} />;
 }
 
-/**
- * Bande de bogolan coloré d'épaisseur fixe, horizontale ou verticale (tuiles tournées d'un quart de tour).
- * `length` est requis à la verticale : la bande est construite à plat puis pivotée.
- */
-export function BogolanStrip({ thickness, vertical = false, length = 0, style }: { thickness: number; vertical?: boolean; length?: number; style?: StyleProp<ViewStyle> }) {
-  if (!vertical) return <View style={[{ height: thickness, overflow: 'hidden' }, style]}><Tiled source={tiles.couleur} tileWidth={thickness} tileHeight={thickness} style={StyleSheet.absoluteFill} /></View>;
-  return (
-    <View style={[{ width: thickness, height: length, overflow: 'hidden' }, style]}>
-      <View style={{ position: 'absolute', width: length, height: thickness, left: (thickness - length) / 2, top: (length - thickness) / 2, transform: [{ rotate: '90deg' }] }}>
-        <Tiled source={tiles.couleur} tileWidth={thickness} tileHeight={thickness} style={StyleSheet.absoluteFill} />
-      </View>
-    </View>
-  );
+/** Pavage de bogolan d'une zone (à placer en absolu), tuiles carrées de `tileSize` points. */
+export function BogolanTiles({ tone = 'bordeaux', tileSize = 80, style }: { tone?: BogolanTone; tileSize?: number; style?: StyleProp<ViewStyle> }) {
+  return <Tiled source={tiles[tone]} tileWidth={tileSize} tileHeight={tileSize} style={[StyleSheet.absoluteFill, style]} />;
 }
 
 /** Lisière de pagne : bandes tissées bordeaux, or, noir et blanc. */
