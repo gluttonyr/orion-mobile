@@ -36,13 +36,13 @@ export default function RegisterScreen() {
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(false);
   const [registrationStep, setRegistrationStep] = useState<1 | 2>(1);
-  const [countryDialCode, setCountryDialCode] = useState('+225');
+  const [countryDialCode, setCountryDialCode] = useState('+228'); // Orion opère au Togo : indicatif par défaut
   const [countryPickerVisible, setCountryPickerVisible] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [form, setForm] = useState({ prenom: '', nom: '', email: '', phone: '', password: '', confirmPassword: '' });
   const change = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
-  const selectedCountry = countries.find((country) => country[1] === countryDialCode) ?? countries[10];
+  const selectedCountry = countries.find((country) => country[1] === countryDialCode) ?? countries.find((country) => country[2] === 'TG')!;
 
   const continueToProfile = () => {
     if (!form.nom.trim() || !form.prenom.trim() || !form.email.trim() || !form.phone.trim() || !form.password || !form.confirmPassword) {

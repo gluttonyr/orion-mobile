@@ -1,243 +1,117 @@
-import { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import * as ImagePicker from "expo-image-picker";
-import { useSubscription } from "@/features/seller/subscription-context";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useSubscription } from "@/features/seller/subscription-context";
+import { useStore } from "@/features/seller/boutique-context";
+import { useAuth } from "@/features/auth/hooks";
+import { uploadedImageUrl } from "@/features/redesign/mappers";
 import { AppHeader } from "@/components/AppHeader";
-import { Palette, Radius, Shadows, Spacing, BottomTabInset } from "@/constants/theme";
+import { BottomTabInset, Spacing } from "@/constants/theme";
+import { ui } from "@/constants/scheme";
 import { formatCurrency } from "@/lib/format";
-import { Button, Card, Chip, Input } from "@/components/ui";
-import { Text } from '@/components/ui/OrionText';
-import { Woven } from '@/components/orion/Motifs';
+import { Text } from "@/components/ui/OrionText";
 
-const DEFAULT_FORM = {
-  fullName: "Amadou Diallo",
-  email: "amadou.diallo@email.com",
-  phone: "+221 77 123 45 67",
-  location: "Dakar, Sénégal",
-  storeName: "Tech Store Dakar",
-  description: "Spécialiste en électronique et équipements professionnels. Livraison rapide dans toute la région.",
-};
+type Row = { icon: keyof typeof Ionicons.glyphMap; label: string; value?: string | null };
 
-const FIELDS: { icon: keyof typeof Ionicons.glyphMap; label: string; field: keyof typeof DEFAULT_FORM; color: string }[] = [
-  { icon: "person-outline", label: "Nom complet", field: "fullName", color: Palette.primary[500] },
-  { icon: "mail-outline", label: "Email", field: "email", color: Palette.secondary[600] },
-  { icon: "call-outline", label: "Téléphone", field: "phone", color: Palette.info.text },
-  { icon: "location-outline", label: "Localisation", field: "location", color: Palette.warning.text },
-];
+function InfoRows({ rows }: { rows: Row[] }) {
+  return (
+    <>
+      {rows.map(({ icon, label, value }, index) => (
+        <View key={label} style={[styles.row, index > 0 && styles.rowDivider]}>
+          <View style={styles.rowIcon}><Ionicons name={icon} size={18} color={ui.burgundy} /></View>
+          <View style={styles.flex}>
+            <Text style={styles.rowLabel}>{label}</Text>
+            <Text style={[styles.rowValue, !value && styles.rowEmpty]}>{value || "Non renseigné"}</Text>
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
 
+/**
+ * Profil du commerçant : uniquement les vraies données du compte connecté et de la boutique active.
+ * Les modifications passent par les écrans qui enregistrent réellement (mon profil, fiche boutique).
+ */
 export default function SellerProfileScreen() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { activeStore } = useStore();
   const { subscription } = useSubscription();
-  const [isEditing, setIsEditing] = useState(false);
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ ...DEFAULT_FORM });
 
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.8,
-      allowsEditing: true,
-      aspect: [1, 1],
-    });
-    if (!result.canceled && result.assets[0]) {
-      setProfileImage(result.assets[0].uri);
-    }
-  };
-
-  const handleSave = () => {
-    setIsEditing(false);
-    Alert.alert("Succès", "Profil mis à jour avec succès !");
-  };
-
-  const handleCancel = () => {
-    setIsEditing(false);
-    setFormData({ ...DEFAULT_FORM });
-  };
-
-  const updateField = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
+  const fullName = [user?.prenom, user?.nom].filter(Boolean).join(" ") || user?.email || "Commerçant Orion";
+  const initials = (`${(user?.prenom ?? "")[0] ?? ""}${(user?.nom ?? "")[0] ?? ""}`.toUpperCase() || "O");
+  const photo = uploadedImageUrl(user?.image);
+  const phone = user?.contact ? `${user.indicatifPays ? `${user.indicatifPays} ` : ""}${user.contact}` : null;
+  const storeLogo = uploadedImageUrl(activeStore?.logo);
 
   return (
-    <SafeAreaView style={styles.flex} edges={["top"]}>
-      <AppHeader
-        variant="back"
-        title="Mon Profil"
-        subtitle="Gérez vos informations personnelles"
-        rightIcon={!isEditing ? "create-outline" : undefined}
-        onRight={!isEditing ? () => setIsEditing(true) : undefined}
-      />
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BottomTabInset }}>
-
-        <Woven style={styles.profileHero}>
-          <View style={styles.avatarContainer}>
-            {profileImage ? (
-              <Image source={{ uri: profileImage }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={44} color={Palette.primary[500]} />
-              </View>
-            )}
-            {isEditing && (
-              <TouchableOpacity style={styles.cameraBtn} onPress={pickImage}>
-                <Ionicons name="camera" size={16} color={Palette.primary[500]} />
-              </TouchableOpacity>
-            )}
-          </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{formData.fullName}</Text>
-            <Text style={styles.profileRole}>Commerçant</Text>
-            <View style={styles.badgesRow}>
-              <View style={styles.badge}><Text style={styles.badgeText}>Membre depuis Mars 2025</Text></View>
-              <View style={styles.badge}><Text style={styles.badgeText}>87 ventes</Text></View>
-              <View style={styles.badge}><Text style={styles.badgeText}>⭐ 4.8/5</Text></View>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <AppHeader variant="back" title="Mon profil" subtitle="Votre compte et votre boutique" rightIcon="create-outline" onRight={() => router.push("/account/profile")} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
+        <View style={styles.hero}>
+          <View style={styles.ring}>
+            <View style={styles.ringInner}>
+              {photo ? <Image source={{ uri: photo }} style={styles.ringImage} /> : <Text style={styles.initials}>{initials}</Text>}
             </View>
           </View>
-        </Woven>
-
-        {isEditing && (
-          <View style={styles.editingBanner}>
-            <Ionicons name="information-circle-outline" size={16} color={Palette.info.text} />
-            <Text style={styles.editingBannerText}>
-              Mode édition activé. Modifiez vos informations puis appuyez sur Enregistrer.
-            </Text>
+          <View style={styles.flex}>
+            <Text style={styles.name} numberOfLines={2}>{fullName}</Text>
+            <Text style={styles.role}>Commerçant Orion</Text>
           </View>
-        )}
+        </View>
 
-        {subscription && (
-          <Card style={styles.card}>
-            <View style={styles.cardHeader}>
-              <LinearGradient colors={Palette.brandGradient} style={styles.crownBox}>
-                <Ionicons name="diamond" size={20} color={Palette.onPrimary} />
-              </LinearGradient>
-              <View style={styles.cardHeaderText}>
-                <Text style={styles.cardTitle}>Mon Abonnement</Text>
-                <Text style={styles.cardSubtitle}>Gérez votre plan</Text>
-              </View>
-              <Button
-                title="Changer"
-                size="sm"
-                onPress={() => router.push("/seller/subscription")}
-              />
+        {subscription ? (
+          <TouchableOpacity style={styles.plan} onPress={() => router.push("/seller/subscription")} accessibilityRole="button">
+            <View style={styles.flex}>
+              <Text style={styles.planLabel}>Abonnement</Text>
+              <Text style={styles.planName}>{subscription.titre ?? "—"}</Text>
+              <Text style={styles.planMeta}>
+                {formatCurrency(subscription.prix ?? 0)} / mois
+                {subscription.dateExpiration ? ` · jusqu’au ${new Date(subscription.dateExpiration).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : ""}
+              </Text>
             </View>
+            <View style={styles.planButton}><Ionicons name="arrow-forward" size={18} color={ui.onGold} /></View>
+          </TouchableOpacity>
+        ) : null}
 
-            <View style={styles.planCards}>
-              <View style={styles.planCard}>
-                <Text style={styles.planCardLabel}>Plan actuel</Text>
-                <Text style={styles.planCardValue}>{subscription.titre ?? "—"}</Text>
-                <Text style={styles.planCardSub}>
-                  {formatCurrency(subscription.prix ?? 0)} / mois
-                </Text>
+        <Text style={styles.groupLabel}>Informations personnelles</Text>
+        <View style={styles.card}>
+          <InfoRows rows={[
+            { icon: "person-outline", label: "Nom complet", value: fullName },
+            { icon: "mail-outline", label: "E-mail", value: user?.email },
+            { icon: "call-outline", label: "Téléphone", value: phone },
+            { icon: "location-outline", label: "Localisation", value: user?.localisation || user?.adresse },
+          ]} />
+          <TouchableOpacity style={styles.cardAction} onPress={() => router.push("/account/profile")} accessibilityRole="button">
+            <Text style={styles.cardActionText}>Modifier mes informations</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.groupLabel}>Ma boutique</Text>
+        {activeStore ? (
+          <View style={styles.card}>
+            <View style={styles.storeHead}>
+              <View style={styles.storeLogo}>
+                {storeLogo ? <Image source={{ uri: storeLogo }} style={styles.ringImage} /> : <Ionicons name="storefront" size={22} color={ui.gold} />}
               </View>
-              <View style={styles.planCard}>
-                <Text style={styles.planCardLabel}>Prochaine facturation</Text>
-                <Text style={[styles.planCardValue, { color: Palette.secondary[600] }]}>
-                  {subscription.dateExpiration
-                    ? new Date(subscription.dateExpiration).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
-                    : "—"}
-                </Text>
-                <Text style={styles.planCardSub}>
-                  {subscription.renouvelement ? "Renouvellement auto" : "Pas de renouvellement"}
-                </Text>
+              <View style={styles.flex}>
+                <Text style={styles.storeName} numberOfLines={1}>{activeStore.nom}</Text>
+                {activeStore.category ? <Text style={styles.rowLabel}>{activeStore.category}</Text> : null}
               </View>
             </View>
-          </Card>
-        )}
-
-        <Card style={styles.card}>
-          <Text style={styles.sectionTitle}>Informations personnelles</Text>
-          {FIELDS.map(({ icon, label, field, color }) => (
-            <View key={field} style={styles.fieldRow}>
-              {isEditing ? (
-                <Input
-                  label={label}
-                  value={formData[field]}
-                  onChangeText={(v) => updateField(field, v)}
-                />
-              ) : (
-                <>
-                  <Text style={styles.fieldLabel}>{label}</Text>
-                  <View style={styles.fieldDisplay}>
-                    <Ionicons name={icon} size={18} color={color} />
-                    <Text style={styles.fieldValue}>{formData[field]}</Text>
-                  </View>
-                </>
-              )}
-            </View>
-          ))}
-        </Card>
-
-        <Card style={styles.card}>
-          <Text style={styles.sectionTitle}>Informations commerciales</Text>
-
-          <View style={styles.fieldRow}>
-            {isEditing ? (
-              <Input
-                label="Nom de la boutique"
-                value={formData.storeName}
-                onChangeText={(v) => updateField("storeName", v)}
-              />
-            ) : (
-              <>
-                <Text style={styles.fieldLabel}>Nom de la boutique</Text>
-                <View style={styles.fieldDisplay}>
-                  <Ionicons name="storefront-outline" size={18} color={Palette.primary[500]} />
-                  <Text style={styles.fieldValue}>{formData.storeName}</Text>
-                </View>
-              </>
-            )}
+            {activeStore.description ? <Text style={styles.storeDescription}>{activeStore.description}</Text> : null}
+            <InfoRows rows={[{ icon: "map-outline", label: "Adresse", value: activeStore.address }]} />
+            <TouchableOpacity style={styles.cardAction} onPress={() => router.push(`/seller/shop/new?id=${activeStore.id}` as any)} accessibilityRole="button">
+              <Text style={styles.cardActionText}>Modifier la boutique</Text>
+            </TouchableOpacity>
           </View>
-
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>Catégories</Text>
-            <View style={styles.tagsRow}>
-              <Chip label="Électronique" tone="primary" />
-              <Chip label="Équipement" tone="secondary" />
-            </View>
-          </View>
-
-          <View style={styles.fieldRow}>
-            {isEditing ? (
-              <Input
-                label="Description"
-                value={formData.description}
-                onChangeText={(v) => updateField("description", v)}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-                style={styles.textareaField}
-              />
-            ) : (
-              <>
-                <Text style={styles.fieldLabel}>Description</Text>
-                <Text style={styles.descText}>{formData.description}</Text>
-              </>
-            )}
-          </View>
-
-          {!isEditing && (
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Total des ventes</Text>
-                <Text style={[styles.statValue, { color: Palette.primary[500] }]}>2.45M FCFA</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statLabel}>Note moyenne</Text>
-                <Text style={[styles.statValue, { color: Palette.secondary[600] }]}>4.8 ⭐</Text>
-              </View>
-            </View>
-          )}
-        </Card>
-
-        {isEditing && (
-          <View style={styles.saveRow}>
-            <Button title="Annuler" variant="outline" icon="close" onPress={handleCancel} style={styles.cancelBtn} />
-            <Button title="Enregistrer" variant="secondary" icon="checkmark" onPress={handleSave} style={styles.saveBtn} />
-          </View>
+        ) : (
+          <TouchableOpacity style={[styles.card, styles.emptyStore]} onPress={() => router.push("/seller/shop/new")} accessibilityRole="button">
+            <Ionicons name="storefront-outline" size={22} color={ui.brand} />
+            <Text style={styles.emptyStoreText}>Aucune boutique active. Créez votre étal pour vendre sur Orion.</Text>
+          </TouchableOpacity>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -245,44 +119,34 @@ export default function SellerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: Palette.background },
-  profileHero: { marginHorizontal: Spacing.four, marginTop: Spacing.three, marginBottom: Spacing.four, padding: Spacing.six, borderRadius: Radius.lg, flexDirection: "row", alignItems: "center", gap: Spacing.four, ...Shadows.md },
-  avatarContainer: { position: "relative" },
-  avatar: { width: 80, height: 80, borderRadius: Radius.pill, borderWidth: 3, borderColor: Palette.surface },
-  avatarPlaceholder: { width: 80, height: 80, borderRadius: Radius.pill, backgroundColor: Palette.surface, borderWidth: 3, borderColor: Palette.surface, alignItems: "center", justifyContent: "center" },
-  cameraBtn: { position: "absolute", bottom: -4, right: -4, width: 28, height: 28, borderRadius: Radius.pill, backgroundColor: Palette.surface, alignItems: "center", justifyContent: "center", ...Shadows.sm },
-  profileInfo: { flex: 1 },
-  profileName: { fontSize: 20, fontWeight: "800", color: Palette.onPrimary, marginBottom: 2 },
-  profileRole: { fontSize: 13, color: Palette.onPrimaryMuted, marginBottom: Spacing.three },
-  badgesRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  badge: { backgroundColor: "rgba(255,255,255,0.2)", paddingHorizontal: Spacing.two, paddingVertical: 4, borderRadius: Radius.pill },
-  badgeText: { color: Palette.onPrimary, fontSize: 11, fontWeight: "600" },
-  editingBanner: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.two, marginHorizontal: Spacing.four, marginBottom: Spacing.four, backgroundColor: Palette.info.bg, borderRadius: Radius.md, padding: Spacing.three },
-  editingBannerText: { flex: 1, fontSize: 13, color: Palette.info.text, lineHeight: 19 },
-  card: { marginHorizontal: Spacing.four, marginBottom: Spacing.four },
-  cardHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.three, marginBottom: Spacing.four },
-  crownBox: { width: 40, height: 40, borderRadius: Radius.md, alignItems: "center", justifyContent: "center" },
-  cardHeaderText: { flex: 1 },
-  cardTitle: { fontSize: 17, fontWeight: "700", color: Palette.text },
-  cardSubtitle: { fontSize: 12, color: Palette.textSecondary },
-  planCards: { flexDirection: "row", gap: Spacing.three },
-  planCard: { flex: 1, padding: Spacing.three, backgroundColor: Palette.neutral[50], borderRadius: Radius.md },
-  planCardLabel: { fontSize: 12, color: Palette.textSecondary, marginBottom: 4 },
-  planCardValue: { fontSize: 18, fontWeight: "800", color: Palette.primary[500], marginBottom: 2 },
-  planCardSub: { fontSize: 12, color: Palette.textSecondary },
-  sectionTitle: { fontSize: 17, fontWeight: "700", color: Palette.text, marginBottom: Spacing.four },
-  fieldRow: { marginBottom: Spacing.four },
-  fieldLabel: { fontSize: 13, fontWeight: "600", color: Palette.textSecondary, marginBottom: Spacing.two },
-  fieldDisplay: { flexDirection: "row", alignItems: "center", gap: Spacing.three, backgroundColor: Palette.neutral[50], borderRadius: Radius.md, paddingHorizontal: Spacing.four, paddingVertical: Spacing.three },
-  fieldValue: { fontSize: 14, fontWeight: "600", color: Palette.text, flex: 1 },
-  textareaField: { height: 80, textAlignVertical: "top", paddingTop: 12 },
-  tagsRow: { flexDirection: "row", gap: Spacing.two, flexWrap: "wrap" },
-  descText: { fontSize: 14, color: Palette.text, lineHeight: 21, backgroundColor: Palette.neutral[50], borderRadius: Radius.md, padding: Spacing.three },
-  statsRow: { flexDirection: "row", gap: Spacing.three },
-  statBox: { flex: 1, backgroundColor: Palette.neutral[50], borderRadius: Radius.md, padding: Spacing.three },
-  statLabel: { fontSize: 12, color: Palette.textSecondary, marginBottom: 4 },
-  statValue: { fontSize: 20, fontWeight: "800" },
-  saveRow: { flexDirection: "row", gap: Spacing.three, paddingHorizontal: Spacing.four },
-  cancelBtn: { flex: 1 },
-  saveBtn: { flex: 2 },
+  screen: { flex: 1, backgroundColor: ui.canvas },
+  flex: { flex: 1 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 16, marginHorizontal: 20, marginTop: 8 },
+  ring: { width: 84, height: 84, borderRadius: 42, padding: 3, backgroundColor: ui.gold, borderWidth: 2, borderColor: ui.burgundy },
+  ringInner: { flex: 1, borderRadius: 38, borderWidth: 3, borderColor: ui.canvas, backgroundColor: ui.burgundy, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  ringImage: { width: "100%", height: "100%" },
+  initials: { color: ui.gold, fontSize: 26, fontWeight: "800" },
+  name: { color: ui.ink, fontSize: 24, fontWeight: "800", letterSpacing: -0.4 },
+  role: { color: ui.goldDeep, fontSize: 13, fontWeight: "800", marginTop: 2 },
+  plan: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 20, marginTop: 20, backgroundColor: "#3A0817", borderRadius: 22, padding: 16 },
+  planLabel: { color: "#F6DFE6", fontSize: 12, fontWeight: "700" },
+  planName: { color: "#FFFFFF", fontSize: 17, fontWeight: "800", marginTop: 2 },
+  planMeta: { color: "#F6DFE6", fontSize: 13, marginTop: 2 },
+  planButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: ui.gold, alignItems: "center", justifyContent: "center" },
+  groupLabel: { color: ui.muted, fontSize: 13, fontWeight: "800", marginTop: 24, marginBottom: 8, marginHorizontal: 24 },
+  card: { marginHorizontal: 20, backgroundColor: ui.surface, borderRadius: 20, borderWidth: 1, borderColor: ui.line, paddingHorizontal: 14, paddingTop: 6, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: ui.line },
+  rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: ui.soft, alignItems: "center", justifyContent: "center" },
+  rowLabel: { color: ui.muted, fontSize: 12, fontWeight: "700" },
+  rowValue: { color: ui.ink, fontSize: 15, fontWeight: "700", marginTop: 1 },
+  rowEmpty: { color: ui.muted, fontWeight: "500" },
+  cardAction: { marginHorizontal: -14, borderTopWidth: 1, borderTopColor: ui.line, paddingVertical: 14, alignItems: "center" },
+  cardActionText: { color: ui.brand, fontSize: 14, fontWeight: "800" },
+  storeHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  storeLogo: { width: 48, height: 48, borderRadius: 16, backgroundColor: ui.burgundy, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  storeName: { color: ui.ink, fontSize: 17, fontWeight: "800" },
+  storeDescription: { color: ui.ink, fontSize: 14, lineHeight: 20, paddingBottom: 6 },
+  emptyStore: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16, marginTop: 0 },
+  emptyStoreText: { flex: 1, color: ui.muted, fontSize: 14, lineHeight: 20 },
 });
