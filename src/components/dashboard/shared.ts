@@ -121,7 +121,7 @@ export const products: Product[] = [
 export const opportunities: Opportunity[] = [
   { id: 'o1', title: 'Assistant commercial', type: 'Emploi', location: 'Lomé', budget: '80 000 FCFA', candidates: 12, status: 'Ouverte', posted: 'Il y a 2 jours' },
   { id: 'o2', title: 'Photographe produit', type: 'Freelance', location: 'Lomé', budget: '120 000 FCFA', candidates: 7, status: 'Ouverte', posted: 'Il y a 5 jours' },
-  { id: 'o3', title: 'Livreur local', type: 'Mission', location: 'Kara', budget: '45 000 FCFA', candidates: 3, status: 'Fermée', posted: 'Il y a 2 semaines' },
+  { id: 'o3', title: 'Livreur local', type: 'Opportunité', location: 'Kara', budget: '45 000 FCFA', candidates: 3, status: 'Fermée', posted: 'Il y a 2 semaines' },
 ];
 
 export const transactions: Transaction[] = [

@@ -154,16 +154,16 @@ export default function DashboardScreen() {
         {/* Missions */}
         <Card style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>Mes missions</Text>
+            <Text style={styles.cardTitle}>Mes opportunités</Text>
             <TouchableOpacity onPress={() => router.push("/seller/opportunities")}>
               <Ionicons name="arrow-forward" size={18} color={Palette.primary[500]} />
             </TouchableOpacity>
           </View>
-          {missions.length === 0 ? <Text style={styles.saleDate}>Aucune mission publiée.</Text> : missions.slice(0, 3).map((m) => (
+          {missions.length === 0 ? <Text style={styles.saleDate}>Aucune opportunité publiée.</Text> : missions.slice(0, 3).map((m) => (
             <TouchableOpacity key={m.id} style={styles.missionCard} onPress={() => router.push(`/seller/opportunities/${m.id}` as any)}>
               <View style={styles.missionTop}>
                 <Text style={styles.missionTitle} numberOfLines={1}>{m.titre}</Text>
-                <Chip label={m.type ?? "Mission"} tone="primary" size="sm" />
+                <Chip label={m.type ?? "Opportunité"} tone="primary" size="sm" />
               </View>
               <View style={styles.missionFooter}>
                 <Text style={styles.missionDeadline}>{m.publicationPayee ? "Publiée" : "Brouillon · paiement requis"}</Text>

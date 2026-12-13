@@ -23,21 +23,21 @@ export function MissionsBoard({ embedded = false, headerRight }: { embedded?: bo
   const [selectedType, setSelectedType] = useState("Toutes");
 
   // Types réellement publiés, avec leur nombre de missions (pas de liste figée)
-  const typeCounts = [...opportunities.reduce((map, item) => map.set(item.type ?? "Mission", (map.get(item.type ?? "Mission") ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+  const typeCounts = [...opportunities.reduce((map, item) => map.set(item.type ?? "Opportunité", (map.get(item.type ?? "Opportunité") ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
   const query = searchQuery.trim().toLowerCase();
   const filtered = opportunities.filter((o) => {
     const matchSearch = !query || `${o.titre ?? ""} ${o.descriptionCourte ?? ""} ${o.localisation ?? ""}`.toLowerCase().includes(query);
-    const matchType = selectedType === "Toutes" || (o.type ?? "Mission") === selectedType;
+    const matchType = selectedType === "Toutes" || (o.type ?? "Opportunité") === selectedType;
     return matchSearch && matchType;
   });
 
   const board = (
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, embedded && styles.contentEmbedded]} stickyHeaderIndices={[1]}>
-        <ScreenTitle title="Missions" subtitle="Des commerçants d’ici cherchent du renfort. Postulez en ligne." style={embedded ? styles.titleEmbedded : styles.title0} right={headerRight} />
+        <ScreenTitle title="Opportunités" subtitle="Des commerçants d’ici cherchent du renfort. Postulez en ligne." style={embedded ? styles.titleEmbedded : styles.title0} right={headerRight} />
         <View style={styles.sticky}>
           <View style={styles.search}>
             <Search size={18} color={ui.muted} />
-            <TextInput style={styles.searchInput} placeholder="Rechercher une mission" placeholderTextColor={ui.muted} value={searchQuery} onChangeText={setSearchQuery} returnKeyType="search" />
+            <TextInput style={styles.searchInput} placeholder="Rechercher une opportunité" placeholderTextColor={ui.muted} value={searchQuery} onChangeText={setSearchQuery} returnKeyType="search" />
           </View>
           {typeCounts.length ? <Pills items={[{ key: "Toutes", label: `Toutes · ${opportunities.length}` }, ...typeCounts.map(([name, count]) => ({ key: name, label: `${name} · ${count}` }))]} value={selectedType} onChange={setSelectedType} style={styles.pills} /> : null}
         </View>
@@ -46,12 +46,12 @@ export function MissionsBoard({ embedded = false, headerRight }: { embedded?: bo
           {loading ? (
             <ActivityIndicator color={ui.brand} size="large" style={styles.loader} />
           ) : filtered.length === 0 ? (
-            <Text style={styles.empty}>{opportunities.length ? "Aucune mission ne correspond à votre recherche." : "Les missions publiées par les commerçants apparaîtront ici."}</Text>
+            <Text style={styles.empty}>{opportunities.length ? "Aucune opportunité ne correspond à votre recherche." : "Les opportunités publiées par les commerçants apparaîtront ici."}</Text>
           ) : (
             filtered.map((opp) => (
-              <Pressable key={opp.id} style={styles.row} onPress={() => router.push(`/opportunities/${opp.id}` as any)} accessibilityRole="button" accessibilityLabel={`Voir la mission ${opp.titre}`}>
+              <Pressable key={opp.id} style={styles.row} onPress={() => router.push(`/opportunities/${opp.id}` as any)} accessibilityRole="button" accessibilityLabel={`Voir l’opportunité ${opp.titre}`}>
                 <View style={styles.rowMain}>
-                  <Text style={styles.type}>{opp.type ?? "Mission"}</Text>
+                  <Text style={styles.type}>{opp.type ?? "Opportunité"}</Text>
                   <Text style={styles.title} numberOfLines={2}>{opp.titre}</Text>
                   {opp.localisation ? <View style={styles.meta}><MapPin size={13} color={ui.muted} /><Text style={styles.metaText}>{opp.localisation}</Text></View> : null}
                 </View>

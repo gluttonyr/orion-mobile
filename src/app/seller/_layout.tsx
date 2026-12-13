@@ -9,7 +9,7 @@ const SellerTabBar = makeFloatingTabBar([
   { name: "index", label: "Accueil", icon: "grid" },
   { name: "products", label: "Produits", icon: "cube" },
   { name: "orders", label: "Ventes", icon: "receipt" },
-  { name: "opportunities", label: "Missions", icon: "briefcase" },
+  { name: "opportunities", label: "Opportunités", icon: "briefcase" },
   { name: "shop", label: "Étal", icon: "storefront" },
   { name: "messages", label: "Messages", icon: "chatbubbles" },
 ]);

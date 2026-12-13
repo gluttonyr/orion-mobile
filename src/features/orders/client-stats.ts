@@ -31,6 +31,6 @@ export function buildClientDashboardStats(orders: Vente[], applications: Mission
       .filter((mission) => Number(mission.montant ?? 0) > 0)
       .sort((a, b) => Number(b.montant) - Number(a.montant))
       .slice(0, 5)
-      .map((mission) => ({ id: mission.id, title: mission.titre ?? 'Mission', amount: Number(mission.montant) })),
+      .map((mission) => ({ id: mission.id, title: mission.titre ?? 'Opportunité', amount: Number(mission.montant) })),
   };
 }

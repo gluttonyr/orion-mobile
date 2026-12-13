@@ -66,12 +66,12 @@ export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: Dashb
     </View>
     <View style={styles.shortcuts}>
       <Text style={styles.sectionTitle}>Mon espace</Text>
-      <Shortcut icon={<BriefcaseBusiness size={18} color={colors.burgundy} />} title="Mes candidatures" subtitle="État et réponses des missions" onPress={() => onNavigate('applications')} />
+      <Shortcut icon={<BriefcaseBusiness size={18} color={colors.burgundy} />} title="Mes candidatures" subtitle="État et réponses des opportunités" onPress={() => onNavigate('applications')} />
       <Shortcut icon={<ShoppingBag size={18} color={colors.burgundy} />} title="Mes commandes" subtitle="Historique de mes achats" onPress={() => onNavigate('orders')} />
       <Shortcut icon={<MessageCircle size={18} color={colors.burgundy} />} title="Messages" subtitle="Conversations avec les boutiques" onPress={() => onNavigate('messages')} />
     </View>
     <View style={styles.recentHeader}><Text style={styles.sectionTitle}>Candidatures récentes</Text><Pressable onPress={() => onNavigate('applications')}><Text style={styles.link}>Tout voir</Text></Pressable></View>
-    {applicationsLoading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 18 }} /> : applications.length === 0 ? <Text style={styles.empty}>Les missions auxquelles vous postulerez s’afficheront ici.</Text> : applications.slice(0, 3).map((item) => <View key={item.id} style={styles.applicationRow}><View style={styles.applicationIcon}><BriefcaseBusiness size={17} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle} numberOfLines={1}>{item.titre}</Text><Text style={styles.rowMeta}>{item.type ?? 'Mission'} · {item.localisation ?? 'Afrique'}</Text></View><ApplicationStatus value={item.candidature.statut} /></View>)}
+    {applicationsLoading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 18 }} /> : applications.length === 0 ? <Text style={styles.empty}>Les opportunités auxquelles vous postulerez s’afficheront ici.</Text> : applications.slice(0, 3).map((item) => <View key={item.id} style={styles.applicationRow}><View style={styles.applicationIcon}><BriefcaseBusiness size={17} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle} numberOfLines={1}>{item.titre}</Text><Text style={styles.rowMeta}>{item.type ?? 'Opportunité'} · {item.localisation ?? 'Afrique'}</Text></View><ApplicationStatus value={item.candidature.statut} /></View>)}
   </View>;
 }
 
@@ -125,9 +125,9 @@ function ClientHandoverScan({ venteId, onConfirmed }: { venteId: number; onConfi
 export function ClientApplicationsScreen() {
   const { applications, loading, error } = useMyApplications();
   return <View style={styles.container}>
-    <View style={styles.pageHeading}><Text style={styles.sectionTitle}>Mes candidatures</Text><Text style={styles.pageCopy}>Suivez les missions auxquelles vous avez postulé et les réponses reçues.</Text></View>
-    {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 24 }} /> : error ? <Text style={styles.error}>{error}</Text> : applications.length === 0 ? <Text style={styles.empty}>Vous n’avez pas encore postulé à une mission. Vos candidatures apparaîtront ici.</Text> : applications.map((item) => <View key={item.id} style={styles.orderCard}>
-      <View style={styles.orderHeader}><View style={styles.applicationIcon}><BriefcaseBusiness size={18} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle}>{item.titre}</Text><Text style={styles.rowMeta}>{item.type ?? 'Mission'} · {item.localisation ?? 'Afrique'}</Text></View><ApplicationStatus value={item.candidature.statut} /></View>
+    <View style={styles.pageHeading}><Text style={styles.sectionTitle}>Mes candidatures</Text><Text style={styles.pageCopy}>Suivez les opportunités auxquelles vous avez postulé et les réponses reçues.</Text></View>
+    {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 24 }} /> : error ? <Text style={styles.error}>{error}</Text> : applications.length === 0 ? <Text style={styles.empty}>Vous n’avez pas encore postulé à une opportunité. Vos candidatures apparaîtront ici.</Text> : applications.map((item) => <View key={item.id} style={styles.orderCard}>
+      <View style={styles.orderHeader}><View style={styles.applicationIcon}><BriefcaseBusiness size={18} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle}>{item.titre}</Text><Text style={styles.rowMeta}>{item.type ?? 'Opportunité'} · {item.localisation ?? 'Afrique'}</Text></View><ApplicationStatus value={item.candidature.statut} /></View>
       <View style={styles.applicationDetails}><Text style={styles.orderTotal}>{formatFcfa(Number(item.montant ?? 0))}</Text><Text style={styles.rowMeta}>Postulé le {new Date(item.candidature.dateCandidature).toLocaleDateString('fr-FR')}</Text></View>
       {item.commercant ? <Text style={styles.rowMeta}>Organisation : {[item.commercant.prenom, item.commercant.nom].filter(Boolean).join(' ') || item.commercant.email}</Text> : null}
     </View>)}
