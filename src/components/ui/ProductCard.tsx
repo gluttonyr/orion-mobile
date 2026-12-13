@@ -1,12 +1,11 @@
 import { type ReactNode } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Palette, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import { ui } from '@/constants/scheme';
 import { AnimatedPressable } from './AnimatedPressable';
 import { Chip, type ChipTone } from './Chip';
-import { PriceTag } from './PriceTag';
 import { Text } from '@/components/ui/OrionText';
-import { MarketTag } from '@/components/orion/Motifs';
+import { PricePill } from '@/components/orion/Vitrine';
 import { formatCurrency } from '@/lib/format';
 
 interface ProductCardProps {
@@ -37,87 +36,43 @@ export function ProductCard({
   footer,
   style,
 }: ProductCardProps) {
+  const onSale = originalPrice != null && originalPrice > price;
+  // Direction B : la photo d'abord, le prix en pastille blanche dessus, le « + » or à portée de pouce.
   return (
     <AnimatedPressable onPress={onPress} scaleTo={0.98} style={[styles.card, style]}>
       <View style={styles.imageWrap}>
         <Image source={{ uri: imageUri }} style={styles.image} resizeMode="cover" />
-        {badge && (
-          <Chip label={badge.label} tone={badge.tone ?? 'primary'} size="sm" style={styles.badge} />
-        )}
-        {originalPrice != null && originalPrice > price ? <Chip label="Promo" tone="primary" selected size="sm" style={styles.discountBadge} /> : null}
+        {badge ? <Chip label={badge.label} tone={badge.tone ?? 'primary'} size="sm" style={styles.badge} /> : onSale ? <View style={styles.saleBadge}><Text style={styles.saleText}>Promo</Text></View> : null}
+        {footer ? null : <PricePill tone="white" style={styles.price}>{formatCurrency(price)}</PricePill>}
       </View>
 
       <View style={styles.info}>
-        {category && <Text style={styles.category}>{category}</Text>}
-        <Text style={styles.title} numberOfLines={2}>{title}</Text>
-
-        {footer ?? (
-          <View style={styles.defaultFooter}>
-            <View style={styles.priceRow}><MarketTag size="sm">{formatCurrency(price)}</MarketTag>{originalPrice != null && originalPrice > price ? <PriceTag amount={originalPrice} size="sm" color={Palette.textMuted} style={styles.originalPrice} /> : null}</View>
-            {onAddToCart && (
-              <AnimatedPressable onPress={onAddToCart} scaleTo={0.9} style={styles.addBtn}>
-                <Ionicons name={addToCartDone ? 'checkmark' : 'add'} size={18} color={Palette.onPrimary} />
-              </AnimatedPressable>
-            )}
-          </View>
-        )}
+        <View style={styles.texts}>
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          {onSale && !footer ? <Text style={styles.category} numberOfLines={1}>Au lieu de {formatCurrency(originalPrice!)}</Text> : category ? <Text style={styles.category} numberOfLines={1}>{category}</Text> : null}
+        </View>
+        {!footer && onAddToCart ? (
+          <AnimatedPressable onPress={onAddToCart} scaleTo={0.9} style={styles.addBtn} accessibilityRole="button" accessibilityLabel={`Ajouter ${title} au panier`}>
+            <Ionicons name={addToCartDone ? 'checkmark' : 'add'} size={22} color={ui.onGold} />
+          </AnimatedPressable>
+        ) : null}
       </View>
+      {footer}
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Palette.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: Palette.border,
-    overflow: 'hidden',
-  },
-  imageWrap: {
-    position: 'relative',
-  },
-  image: {
-    width: '100%',
-    aspectRatio: 1.1,
-    backgroundColor: Palette.neutral[100],
-  },
-  badge: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-  },
-  discountBadge: { position: 'absolute', top: 42, left: 10 },
-  info: {
-    padding: Spacing.three,
-    gap: 4,
-  },
-  category: {
-    fontSize: Typography.caption.fontSize,
-    fontWeight: '800',
-    color: Palette.secondary[600],
-  },
-  title: {
-    fontSize: Typography.bodySmall.fontSize,
-    fontWeight: '600',
-    color: Palette.text,
-    lineHeight: 18,
-    minHeight: 36,
-  },
-  defaultFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  priceRow: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  originalPrice: { fontSize: 10, textDecorationLine: 'line-through' },
-  addBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.pill,
-    backgroundColor: Palette.secondary[500],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  card: {},
+  imageWrap: { borderRadius: 20, overflow: 'hidden', backgroundColor: ui.soft },
+  image: { width: '100%', aspectRatio: 0.92 },
+  badge: { position: 'absolute', top: 10, left: 10 },
+  saleBadge: { position: 'absolute', top: 10, left: 10, backgroundColor: ui.burgundy, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  saleText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  price: { position: 'absolute', left: 10, bottom: 10 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 },
+  texts: { flex: 1 },
+  title: { fontSize: 14, fontWeight: '800', color: ui.ink },
+  category: { fontSize: 12, color: ui.muted, marginTop: 1 },
+  addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center' },
 });

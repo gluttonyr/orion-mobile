@@ -1,5 +1,6 @@
 import {
   Bell,
+  Briefcase,
   ArrowRight,
   ChevronRight,
   CirclePlay,
@@ -70,7 +71,8 @@ import { getSellingProductPrice } from '@/features/products/pricing';
 import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
 import { useToast } from '@/store/toast-store';
 import { pick, ui } from '@/constants/scheme';
-import { BogolanBand, GoldBar, MarketTag, PagneStrip, Woven } from '@/components/orion/Motifs';
+import { GoldBar, MarketTag, Woven } from '@/components/orion/Motifs';
+import { Pills, PricePill, RoundButton, ScreenTitle, StoryRing } from '@/components/orion/Vitrine';
 import { boutiqueService } from '@/service/boutique.service';
 import type { Boutique } from '@/model/model';
 import { Text, TextInput } from '@/components/ui/OrionText';
@@ -137,99 +139,92 @@ function SectionTitle({ title, action, onPress }: { title: string; action?: stri
   );
 }
 
-function HomeScreen({ onTab, displayName, isSeller, onOpenProfile, onOpenOpportunities, onViewOpportunity, onOpenMessages, onOpenWallet }: { onTab: (tab: Tab) => void; displayName: string; isSeller: boolean; onOpenProfile: () => void; onOpenOpportunities: () => void; onViewOpportunity: (id: string) => void; onOpenMessages: () => void; onOpenWallet: () => void }) {
+function HomeScreen({ onTab, displayName, isSeller, onOpenWallet }: { onTab: (tab: Tab) => void; displayName: string; isSeller: boolean; onOpenProfile: () => void; onOpenOpportunities: () => void; onViewOpportunity: (id: string) => void; onOpenMessages: () => void; onOpenWallet: () => void }) {
   const router = useRouter();
-  const { showToast } = useToast();
-  const { addToCart } = useCart();
+  const { getTotalItems } = useCart();
   const { products: apiProducts, loading: productsLoading, error: productsError } = useProducts();
-  const { opportunities: apiOpportunities, loading } = useOpportunities();
-  const { conversations, loading: conversationsLoading } = useConversations();
   const [siteImages, setSiteImages] = useState<PublicSiteImages>({ heroImages: [], carouselImages: [] });
   const [stores, setStores] = useState<Boutique[]>([]);
-  const opportunities = apiOpportunities.map(toDesignOpportunity).filter((item) => item.status === 'Ouverte');
+  const [category, setCategory] = useState('Tout');
   const products = apiProducts.map(toDesignProduct);
-  const categories = Array.from(new Map(products.filter((product) => product.category).map((product) => [product.category, product.image])).entries()).slice(0, 8);
-  const showcase = products.slice(0, 3);
-  const heroImages = siteImages.heroImages.map(uploadedImageUrl).filter(Boolean).slice(0, 3);
-  const stalls = stores.filter((store) => store.active !== false).slice(0, 6).map((store) => ({
-    store,
-    items: apiProducts.filter((item) => item.boutiqueId === store.id || (item.boutiqueId == null && store.proprietaireId != null && item.proprietaireId === store.proprietaireId)).map(toDesignProduct),
-  }));
+  const categories = ['Tout', ...Array.from(new Set(products.map((product) => product.category).filter(Boolean))).slice(0, 7)];
+  const visible = products.filter((product) => category === 'Tout' || product.category === category);
+  const featured = visible[0];
+  const feed = visible.slice(1, 13);
+  const heroImage = siteImages.heroImages.map(uploadedImageUrl).find(Boolean);
+  const stalls = stores.filter((store) => store.active !== false).slice(0, 10).map((store) => {
+    const firstItem = apiProducts.find((item) => item.boutiqueId === store.id || (item.boutiqueId == null && store.proprietaireId != null && item.proprietaireId === store.proprietaireId));
+    return { store, image: uploadedImageUrl(store.logo) || (firstItem ? toDesignProduct(firstItem).image : '') };
+  });
   const firstName = displayName.split(/\s+/)[0];
   useEffect(() => { let mounted = true; publicSiteSettingsApi.get('/').then(({ data }) => { if (mounted) setSiteImages(toSiteImages(data)); }).catch(() => undefined); return () => { mounted = false; }; }, []);
   useEffect(() => { let mounted = true; boutiqueService.getAll().then((rows) => { if (mounted) setStores(Array.isArray(rows) ? rows : []); }).catch(() => undefined); return () => { mounted = false; }; }, []);
   const openProduct = (id: string) => router.push(`/(client)/product/${id}` as any);
-  const addProductToCart = (id: string) => {
-    const product = products.find((item) => item.id === id);
-    const record = apiProducts.find((item) => String(item.id) === id);
-    if (!product || !record) return;
-    addToCart({ id: product.id, name: product.name, price: getSellingProductPrice(record), image: product.image, seller: 'Orion' });
-    showToast(`${product.name} a été ajouté au panier.`);
-  };
+  const columns = [feed.filter((_, index) => index % 2 === 0), feed.filter((_, index) => index % 2 === 1)];
+  const cartCount = getTotalItems();
+
   return (
-    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-      <Header onSearch={() => onTab('marketplace')} onNotifications={() => Alert.alert('Notifications', 'Aucune notification pour le moment.')} onOpenProfile={onOpenProfile} />
-
-      {/* Bandeau tissé : titre, vitrine de trois produits (ou images de l'admin), actions */}
-      <Woven style={styles.hero}>
-        <Text style={styles.heroTitle}>Le marché d’ici, en ligne.</Text>
-        <GoldBar />
-        <Text style={styles.heroSubtitle}>{firstName ? `Bonjour ${firstName}. ` : 'Bienvenue sur Orion. '}Les produits des boutiques d’ici, payés par Mobile Money ; le vendeur est payé à la remise du colis.</Text>
-        {showcase.length ? <View style={styles.showcase}>{showcase.map((product, index) => <Pressable key={product.id} style={[styles.showcaseCard, index === 1 ? styles.showcaseMiddle : index === 0 ? styles.showcaseLeft : styles.showcaseRight]} onPress={() => openProduct(product.id)} accessibilityLabel={`Voir ${product.name}`}><Image source={{ uri: product.image }} style={styles.showcaseImage} /><MarketTag size="sm" style={styles.showcaseTag} textStyle={styles.showcaseTagText}>{product.price}</MarketTag></Pressable>)}</View>
-          : heroImages.length ? <View style={styles.showcase}>{heroImages.map((image, index) => <View key={image} style={[styles.showcaseCard, styles.showcasePhoto, index === 1 ? styles.showcaseMiddle : index === 0 ? styles.showcaseLeft : styles.showcaseRight]}><Image source={{ uri: image }} style={[styles.showcaseImage, styles.showcaseImageContain]} /></View>)}</View> : null}
-        <View style={styles.heroButtons}>
-          <Pressable style={styles.heroPrimaryButton} onPress={() => onTab('marketplace')}><Text style={styles.heroPrimaryText}>Acheter maintenant</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
-          <Pressable style={styles.heroSecondaryButton} onPress={onOpenOpportunities}><Text style={styles.heroSecondaryText}>Missions</Text></Pressable>
+    <ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}>
+      {/* En-tête : la marque, la recherche, le panier */}
+      <View style={styles.homeHeader}>
+        <View>
+          <Text style={styles.wordmark}>Orion</Text>
+          <Text style={styles.greeting}>{firstName ? `Bonjour ${firstName}` : 'Les boutiques d’ici'}</Text>
         </View>
-        <View style={styles.heroTrustRow}><View style={styles.heroTrustItem}><ShieldCheck size={15} color={ui.gold} /><Text style={styles.heroTrustText}>Argent protégé</Text></View><View style={styles.heroTrustItem}><Truck size={16} color={ui.gold} /><Text style={styles.heroTrustText}>Remise par code QR</Text></View></View>
-      </Woven>
-
-      {/* Bande or des produits du moment, bordée de pagne */}
-      {products.length ? <View style={styles.marquee}><PagneStrip height={6} /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.marqueeRow}>{products.slice(0, 12).map((product) => <Pressable key={product.id} style={styles.marqueePill} onPress={() => openProduct(product.id)}><Image source={{ uri: product.image }} style={styles.marqueeImage} /><View><Text style={styles.marqueeName} numberOfLines={1}>{product.name}</Text><Text style={styles.marqueePrice}>{product.price}</Text></View></Pressable>)}</ScrollView><PagneStrip height={6} /></View> : null}
-
-      {/* Trois portes */}
-      <View style={styles.doors}>
-        {([['Acheter', ShoppingBag, products.length ? `${products.length} produit${products.length > 1 ? 's' : ''} de boutiques locales` : 'Les produits des boutiques d’ici', () => onTab('marketplace')], ['Vendre', Store, 'Votre boutique en ligne, payée par Mobile Money', isSeller ? onOpenWallet : () => router.push('/(auth)/register' as any)], ['Travailler', Package, opportunities.length ? `${opportunities.length} mission${opportunities.length > 1 ? 's' : ''} proposée${opportunities.length > 1 ? 's' : ''}` : 'Des missions proposées par des commerçants', onOpenOpportunities]] as [string, typeof Store, string, () => void][]).map(([label, Icon, copy, onPress]) => <Pressable key={label} style={styles.door} onPress={onPress}><View style={styles.doorIcon}><Icon size={22} color={ui.gold} strokeWidth={1.9} /></View><View style={styles.flex}><Text style={styles.doorTitle}>{label}</Text><Text style={styles.doorCopy}>{copy}</Text></View><ChevronRight size={18} color={ui.brand} /></Pressable>)}
+        <View style={styles.headerActions}>
+          <RoundButton label="Rechercher" onPress={() => onTab('marketplace')}><Search size={20} color={ui.ink} strokeWidth={2} /></RoundButton>
+          <RoundButton label={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`} badge={cartCount} onPress={() => router.push('/(client)/cart' as any)}><ShoppingBag size={20} color={ui.ink} strokeWidth={1.9} /></RoundButton>
+        </View>
       </View>
 
-      {/* Catégories en photo */}
-      {categories.length ? <><SectionTitle title="Parcourir par catégorie" action="Tout le marché" onPress={() => onTab('marketplace')} /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>{categories.map(([name, image]) => <Pressable key={name} style={styles.categoryTile} onPress={() => onTab('marketplace')}><Image source={{ uri: image }} style={styles.categoryPhoto} /><Text style={styles.categoryName} numberOfLines={1}>{name}</Text></Pressable>)}</ScrollView></> : null}
+      {/* Les étals, comme des stories : le direct d'abord, puis les boutiques */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stories}>
+        <StoryRing label="En direct" badge="Live" onPress={() => onTab('live')} icon={<Radio size={24} color={ui.gold} />} />
+        {stalls.map(({ store, image }) => <StoryRing key={store.id} label={store.nom} uri={image || undefined} onPress={() => router.push(`/(client)/store/${store.id}` as any)} />)}
+      </ScrollView>
 
-      {/* Les étals : vraies boutiques et trois de leurs produits */}
-      {stalls.length ? <><SectionTitle title="Les étals du marché" /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stallRow}>{stalls.map(({ store, items }) => <Pressable key={store.id} style={styles.stallCard} onPress={() => router.push(`/(client)/store/${store.id}` as any)}><View style={styles.stallHead}>{store.logo ? <Image source={{ uri: uploadedImageUrl(store.logo) }} style={styles.stallLogo} /> : <View style={styles.stallLogo}><Text style={styles.stallInitial}>{store.nom.slice(0, 1)}</Text></View>}<View style={styles.flex}><Text style={styles.stallName} numberOfLines={1}>{store.nom}</Text><Text style={styles.stallMeta} numberOfLines={1}>{store.category || 'Boutique locale'}</Text></View></View>{items.length ? <View style={styles.stallItems}>{items.slice(0, 3).map((item) => <Image key={item.id} source={{ uri: item.image }} style={styles.stallItem} />)}</View> : <View style={styles.stallSoon}><Store size={18} color={ui.brand} /><Text style={styles.stallSoonText}>Premiers produits bientôt en rayon</Text></View>}<Text style={styles.stallVisit}>Visiter l’étal →</Text></Pressable>)}</ScrollView></> : null}
+      {categories.length > 1 ? <Pills items={categories.map((name) => ({ key: name, label: name }))} value={category} onChange={setCategory} style={styles.homePills} /> : null}
 
-      {/* Sélection, sur une bande de bogolan coloré */}
-      <View style={styles.selection}>
-        <BogolanBand style={styles.selectionBand} />
-        <SectionTitle title="Choisis pour vous" action="Tout voir" onPress={() => onTab('marketplace')} />
-        {productsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 20 }} /> : productsError ? <Text style={styles.cardSubtitle}>{productsError}</Text> : products.length === 0 ? <Text style={styles.emptyNote}>Les boutiques préparent leurs sélections.</Text> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.homeProductRail}>{products.slice(0, 8).map((product) => <View key={product.id} style={styles.homeProductCard}><Pressable onPress={() => openProduct(product.id)}><Image source={{ uri: product.image }} style={styles.homeProductImage} /><Text style={styles.homeProductCategory} numberOfLines={1}>{product.category}</Text><Text style={styles.homeProductName} numberOfLines={1}>{product.name}</Text><MarketTag size="sm" style={styles.homeProductTag}>{product.price}</MarketTag>{product.regularPrice ? <Text style={styles.homeProductOriginalPrice}>{product.regularPrice}</Text> : null}</Pressable><Pressable style={styles.homeAddButton} onPress={() => addProductToCart(product.id)}><ShoppingBag size={13} color={ui.onBrand} /><Text style={styles.homeAddText}>Ajouter</Text></Pressable></View>)}</ScrollView>}
-      </View>
+      {/* À la une : une grande photo */}
+      {featured ? (
+        <Pressable style={styles.featured} onPress={() => openProduct(featured.id)} accessibilityRole="button" accessibilityLabel={`Voir ${featured.name}`}>
+          <Image source={{ uri: featured.image }} style={styles.featuredImage} />
+          <View style={styles.featuredChip}><Text style={styles.featuredChipText}>À la une</Text></View>
+          <View style={styles.featuredCard}>
+            <View style={styles.flex}><Text style={styles.featuredName} numberOfLines={1}>{featured.name}</Text><Text style={styles.featuredMeta} numberOfLines={1}>{featured.category}</Text></View>
+            <PricePill>{featured.price}</PricePill>
+          </View>
+        </Pressable>
+      ) : heroImage ? (
+        <View style={[styles.featured, styles.featuredPhoto]}><Image source={{ uri: heroImage }} style={[styles.featuredImage, styles.featuredContain]} /></View>
+      ) : null}
 
-      {isSeller ? <Pressable style={styles.sellerHomeLink} onPress={onOpenWallet}><Store size={18} color={ui.brand} /><Text style={styles.sellerHomeLinkText}>Accéder à mon espace commerçant</Text><ChevronRight size={18} color={ui.brand} /></Pressable> : null}
+      {/* Le fil en mosaïque */}
+      {productsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 24 }} /> : productsError ? <Text style={styles.emptyNote}>{productsError}</Text> : products.length === 0 ? (
+        <View style={styles.emptyCard}><Store size={22} color={ui.brand} /><Text style={styles.emptyCardText}>Les boutiques d’ici préparent leurs vitrines. Revenez bientôt.</Text></View>
+      ) : (
+        <View style={styles.mosaic}>
+          {columns.map((column, columnIndex) => (
+            <View key={columnIndex} style={styles.mosaicColumn}>
+              {column.map((product, index) => (
+                <Pressable key={product.id} onPress={() => openProduct(product.id)} accessibilityRole="button" accessibilityLabel={`Voir ${product.name}`} style={[styles.tile, { height: (index + columnIndex) % 2 === 0 ? 200 : 150 }]}>
+                  <Image source={{ uri: product.image }} style={styles.tileImage} />
+                  <PricePill tone="white" style={styles.tilePrice}>{product.price}</PricePill>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </View>
+      )}
 
-      {/* Tableau des missions sur bordeaux tissé */}
-      <Woven style={styles.missions}>
-        <Text style={styles.missionsTitle}>Des commerçants cherchent du renfort</Text>
-        <GoldBar />
-        {loading ? <ActivityIndicator color={ui.gold} style={{ marginVertical: 16 }} /> : opportunities.length === 0 ? <View style={styles.missionEmpty}><MarketTag holeColor={ui.burgundy}>Le tableau est libre</MarketTag><Text style={styles.missionEmptyText}>Aucune mission pour l’instant. Commerçant ? Publiez la première.</Text></View> : opportunities.slice(0, 3).map((opp) => <Pressable key={opp.id} style={styles.missionRow} onPress={() => onViewOpportunity(opp.id)}><View style={styles.flex}><Text style={styles.missionType}>{opp.type}</Text><Text style={styles.missionTitle} numberOfLines={2}>{opp.title}</Text>{opp.location ? <Text style={styles.cardSubtitle}>{opp.location}</Text> : null}</View><MarketTag size="sm">{opp.budget}</MarketTag></Pressable>)}
-        <Pressable style={styles.missionsButton} onPress={onOpenOpportunities}><Text style={styles.heroPrimaryText}>Voir les missions</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
-      </Woven>
-
-      {firstName ? <><SectionTitle title="Discussions récentes" action="Voir tout" onPress={onOpenMessages} />
-      {conversationsLoading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 12 }} /> : conversations.length === 0 ? <Text style={styles.emptyNote}>Aucune discussion pour le moment.</Text> : conversations.slice(0, 3).map((conversation) => <Pressable key={conversation.id} style={styles.listCard} onPress={onOpenMessages}><View style={styles.opportunityIcon}><MessageCircle size={18} color={ui.brand} /></View><View style={styles.flex}><Text style={styles.cardTitle}>{conversation.userName}</Text><Text style={styles.cardSubtitle} numberOfLines={1}>{conversation.lastMessage}</Text></View><ChevronRight size={18} color={colors.muted} /></Pressable>)}</> : null}
-
-      <View style={styles.mediaRow}>
-        <Pressable style={styles.mediaCard} onPress={() => onTab('live')}><View style={styles.doorIcon}><Radio size={20} color={ui.gold} /></View><Text style={styles.mediaTitle}>Orion en direct</Text><Text style={styles.cardSubtitle}>Ouvrir le Live Center</Text></Pressable>
-        <Pressable style={styles.mediaCard} onPress={() => onTab('shorts')}><View style={styles.doorIcon}><CirclePlay size={20} color={ui.gold} /></View><Text style={styles.mediaTitle}>Shorts</Text><Text style={styles.cardSubtitle}>Les vidéos de la communauté</Text></Pressable>
-      </View>
-
-      {/* Panneau or : ouvrir sa boutique */}
-      <Woven tone="bordeaux" edge={false} style={styles.sell}>
-        <Text style={styles.sellTitle}>Ouvrez votre boutique sur Orion</Text>
-        <Text style={styles.sellText}>Vous vendez au marché, en magasin ou sur WhatsApp ? Mettez vos produits en ligne en quelques minutes.</Text>
-        {['Créez votre boutique', 'Publiez vos produits', 'Encaissez par Mobile Money'].map((step, index) => <View key={step} style={styles.sellStep}><View style={styles.sellStepNumber}><Text style={styles.sellStepNumberText}>{index + 1}</Text></View><Text style={styles.sellStepText}>{step}</Text></View>)}
-        <Pressable style={styles.sellButton} onPress={isSeller ? onOpenWallet : () => router.push('/(auth)/register' as any)}><Text style={styles.sellButtonText}>{isSeller ? 'Mon espace commerçant' : 'Créer ma boutique'}</Text><ArrowRight size={16} color={ui.onBrand} /></Pressable>
-      </Woven>
+      {/* Une seule invitation à vendre, discrète */}
+      <Pressable style={styles.sellCard} onPress={isSeller ? onOpenWallet : () => router.push('/(auth)/register' as any)} accessibilityRole="button">
+        <View style={styles.flex}>
+          <Text style={styles.sellCardTitle}>{isSeller ? 'Votre étal sur Orion' : 'Vous vendez au marché ?'}</Text>
+          <Text style={styles.sellCardText}>{isSeller ? 'Produits, commandes et gains au même endroit.' : 'Ouvrez votre boutique en quelques minutes.'}</Text>
+        </View>
+        <View style={styles.sellCardButton}><ArrowRight size={18} color={ui.onGold} /></View>
+      </Pressable>
       <View style={styles.bottomSpace} />
     </ScrollView>
   );
@@ -243,7 +238,7 @@ function MarketplaceScreen() {
   const router = useRouter();
   const { showToast } = useToast();
   const { products: apiProducts, loading, error } = useProducts();
-  const { addToCart } = useCart();
+  const { addToCart, getTotalItems } = useCart();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Tout');
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -251,51 +246,81 @@ function MarketplaceScreen() {
   const categories = ['Tout', ...Array.from(new Set(products.map((product) => product.category).filter(Boolean)))];
   const filtered = products.filter((product) => product.name.toLowerCase().includes(search.toLowerCase()) && (category === 'Tout' || product.category === category));
   const toggleFav = (id: string) => setFavorites((list) => list.includes(id) ? list.filter((f) => f !== id) : [...list, id]);
+  const cartCount = getTotalItems();
+  const add = (product: (typeof products)[number]) => {
+    const item = apiProducts.find((entry) => String(entry.id) === product.id);
+    if (!item) return;
+    addToCart({ id: product.id, name: product.name, price: getSellingProductPrice(item), image: product.image, seller: 'Orion' });
+    showToast(`${product.name} a été ajouté au panier.`);
+  };
 
-  return <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-    <Woven style={styles.marketHero}><Text style={styles.heroTitle}>Le grand marché</Text><GoldBar /><Text style={styles.heroSubtitle}>Mode, artisanat, beauté, épicerie : les produits des boutiques d’ici.</Text><View style={styles.marketSearch}><Search size={18} color={ui.brand} /><TextInput style={styles.marketSearchInput} placeholder="Que cherchez-vous aujourd’hui ?" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} /></View></Woven>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{categories.map((item) => <Text key={item} style={category === item ? styles.chipActive : styles.chip} onPress={() => setCategory(item)}>{item}</Text>)}</ScrollView>
-    <SectionTitle title={filtered.length ? `${filtered.length} produit${filtered.length > 1 ? 's' : ''}` : 'Produits'} />
-    {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 28 }} /> : error ? <Text style={styles.cardSubtitle}>{error}</Text> : filtered.length === 0 ? <Text style={styles.emptyNote}>{products.length ? 'Aucun produit ne correspond à votre recherche.' : 'Les boutiques d’ici arrivent sur Orion : leurs produits apparaîtront ici.'}</Text> : <View style={styles.productGrid}>{filtered.map((product) => <View key={product.id} style={styles.productCard}><Pressable onPress={() => router.push(`/(client)/product/${product.id}` as any)} accessibilityRole="button" accessibilityLabel={`Voir ${product.name}`}><Image source={{ uri: product.image }} style={styles.productImage} /><Text style={styles.cardTitle} numberOfLines={1}>{product.name}</Text><Text style={styles.cardSubtitle}>{product.category}</Text><MarketTag size="sm" style={styles.productTag}>{product.price}</MarketTag>{product.regularPrice ? <Text style={styles.homeProductOriginalPrice}>{product.regularPrice}</Text> : null}</Pressable><Pressable style={styles.favorite} onPress={() => toggleFav(product.id)}><Heart size={17} color={colors.burgundy} fill={favorites.includes(product.id) ? colors.burgundy : 'transparent'} /></Pressable><Pressable style={styles.addToCartBtn} onPress={() => { const item = apiProducts.find((entry) => String(entry.id) === product.id); if (!item) return; addToCart({ id: product.id, name: product.name, price: getSellingProductPrice(item), image: product.image, seller: 'Orion' }); showToast(`${product.name} a été ajouté au panier.`); }}><ShoppingBag size={13} color={colors.burgundy} /><Text style={styles.addToCartText}>Ajouter</Text></Pressable></View>)}</View>}
-    <View style={styles.bottomSpace} />
+  return <ScrollView contentContainerStyle={styles.tabContent} showsVerticalScrollIndicator={false} stickyHeaderIndices={[1]}>
+    <ScreenTitle title="Le marché" subtitle="Les produits des boutiques d’ici." right={<RoundButton label={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`} badge={cartCount} onPress={() => router.push('/(client)/cart' as any)}><ShoppingBag size={20} color={ui.ink} strokeWidth={1.9} /></RoundButton>} />
+    <View style={styles.searchSticky}>
+      <View style={styles.searchField}><Search size={18} color={ui.muted} /><TextInput style={styles.searchInput} placeholder="Rechercher un produit" placeholderTextColor={ui.muted} value={search} onChangeText={setSearch} returnKeyType="search" />{search ? <Pressable onPress={() => setSearch('')} accessibilityLabel="Effacer la recherche" hitSlop={8}><X size={16} color={ui.muted} /></Pressable> : null}</View>
+      {categories.length > 1 ? <Pills items={categories.map((name) => ({ key: name, label: name }))} value={category} onChange={setCategory} style={styles.marketPills} /> : null}
+    </View>
+    {loading ? <ActivityIndicator color={ui.brand} style={{ marginVertical: 28 }} /> : error ? <Text style={styles.emptyNote}>{error}</Text> : filtered.length === 0 ? (
+      <View style={styles.emptyCard}><Search size={22} color={ui.brand} /><Text style={styles.emptyCardText}>{products.length ? 'Aucun produit ne correspond à votre recherche.' : 'Les boutiques d’ici arrivent sur Orion : leurs produits apparaîtront ici.'}</Text></View>
+    ) : (
+      <View style={styles.marketGrid}>
+        {filtered.map((product) => (
+          <View key={product.id} style={styles.marketCard}>
+            <Pressable onPress={() => router.push(`/(client)/product/${product.id}` as any)} accessibilityRole="button" accessibilityLabel={`Voir ${product.name}`}>
+              <View style={styles.marketPhoto}>
+                <Image source={{ uri: product.image }} style={styles.tileImage} />
+                <PricePill tone="white" style={styles.tilePrice}>{product.price}</PricePill>
+              </View>
+              <Text style={styles.marketName} numberOfLines={1}>{product.name}</Text>
+              <Text style={styles.marketMeta} numberOfLines={1}>{product.regularPrice ? `Au lieu de ${product.regularPrice}` : product.category}</Text>
+            </Pressable>
+            <Pressable style={styles.favoriteB} onPress={() => toggleFav(product.id)} accessibilityRole="button" accessibilityLabel={favorites.includes(product.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'} hitSlop={6}><Heart size={17} color={ui.burgundy} fill={favorites.includes(product.id) ? ui.burgundy : 'transparent'} /></Pressable>
+            <Pressable style={styles.addB} onPress={() => add(product)} accessibilityRole="button" accessibilityLabel={`Ajouter ${product.name} au panier`} hitSlop={6}><Plus size={20} color={ui.onGold} strokeWidth={2.6} /></Pressable>
+          </View>
+        ))}
+      </View>
+    )}
   </ScrollView>;
 }
 function SupportLinks() {
   const router = useRouter();
   const links: [string, typeof Store, string][] = [['Centre d’aide', LifeBuoy, '/(client)/support/help'], ['Conditions d’utilisation', FileText, '/(client)/support/conditions'], ['À propos d’Orion', Info, '/(client)/support/about']];
-  return <>{links.map(([label, IconComponent, href]) => <Pressable key={label} style={styles.profileMenu} onPress={() => router.push(href as any)}><View style={styles.profileMenuIcon}><IconComponent size={19} color={colors.burgundy} /></View><Text style={styles.profileMenuText}>{label}</Text><ChevronRight size={18} color={colors.muted} /></Pressable>)}</>;
+  return <View style={styles.menuGroup}>{links.map(([label, IconComponent, href], index) => <Pressable key={label} style={[styles.menuRow, index > 0 && styles.menuRowDivider]} onPress={() => router.push(href as any)} accessibilityRole="button"><View style={styles.menuIcon}><IconComponent size={19} color={ui.burgundy} /></View><Text style={styles.menuText}>{label}</Text><ChevronRight size={18} color={ui.muted} /></Pressable>)}</View>;
 }
 /** Profil sans compte : on invite à se connecter ou à créer un compte, comme le bouton « Connexion » du site. */
 function GuestProfileScreen() {
   const router = useRouter();
-  return <ScrollView contentContainerStyle={styles.scrollContent}>
-    <Woven style={styles.guestHero}>
-      <Text style={styles.heroTitle}>Rejoignez le marché d’ici.</Text>
-      <GoldBar />
-      <Text style={styles.heroSubtitle}>Un compte suffit pour commander, suivre vos achats, postuler aux missions ou ouvrir votre boutique.</Text>
-      <View style={styles.heroButtons}>
-        <Pressable style={styles.heroPrimaryButton} onPress={() => router.push('/login')}><Text style={styles.heroPrimaryText}>Se connecter</Text><ArrowRight size={16} color={ui.onGold} /></Pressable>
-        <Pressable style={styles.heroSecondaryButton} onPress={() => router.push('/register')}><Text style={styles.heroSecondaryText}>Créer un compte</Text></Pressable>
-      </View>
-    </Woven>
+  return <ScrollView contentContainerStyle={styles.tabContent}>
+    <ScreenTitle title="Profil" subtitle="Vous naviguez sans compte." />
+    <View style={styles.guestCard}>
+      <StoryRing label="" icon={<UserRound size={26} color={ui.gold} />} />
+      <Text style={styles.guestTitle}>Rejoignez le marché d’ici.</Text>
+      <Text style={styles.guestText}>Un compte suffit pour commander, suivre vos achats, postuler aux missions ou ouvrir votre boutique.</Text>
+      <Pressable style={styles.bigPrimary} onPress={() => router.push('/login')} accessibilityRole="button"><Text style={styles.bigPrimaryText}>Se connecter</Text></Pressable>
+      <Pressable style={styles.bigGold} onPress={() => router.push('/register')} accessibilityRole="button"><Text style={styles.bigGoldText}>Créer un compte</Text></Pressable>
+    </View>
+    <Text style={styles.groupLabel}>Aide et informations</Text>
     <SupportLinks />
-    <View style={styles.bottomSpace} />
   </ScrollView>;
 }
 
 function ProfileScreen({ onTab, onDashboard, onLogout, displayName, isSeller }: { onTab: (tab: Tab) => void; onDashboard: () => void; onLogout: () => void; displayName: string; isSeller: boolean }) {
-  return <ScrollView contentContainerStyle={styles.scrollContent}>
-    <View style={styles.profileHeader}>
-      <LiveAvatar size={64} />
-      <View style={styles.flex}><Text style={styles.profileName}>{displayName}</Text><Text style={styles.profileRole}>{isSeller ? 'Commerçant Orion' : 'Membre Orion'}</Text><Text style={styles.cardSubtitle}>Compte connecté</Text></View>
-      <Pressable style={styles.iconButton} onPress={onLogout}><Text style={styles.cardSubtitle}>Quitter</Text></Pressable>
+  const shortcuts: [string, typeof Store, Tab][] = [['Le marché', LayoutGrid, 'marketplace'], ['Mes shorts', CirclePlay, 'shorts'], ['Lives', Radio, 'live']];
+  return <ScrollView contentContainerStyle={styles.tabContent}>
+    <ScreenTitle title="Profil" />
+    <View style={styles.profileCardB}>
+      <LiveAvatar size={68} />
+      <View style={styles.flex}><Text style={styles.profileNameB} numberOfLines={1}>{displayName}</Text><Text style={styles.profileRoleB}>{isSeller ? 'Commerçant Orion' : 'Membre Orion'}</Text></View>
     </View>
-    <Woven style={styles.profileBanner}><Text style={styles.profileBannerEyebrow}>Votre écosystème</Text><Text style={styles.profileBannerTitle}>Créez une fois.{ '\n' }Vendez partout.</Text><Text style={styles.profileBannerText}>Boutique · Shorts · Live · Clients</Text></Woven>
-    <Pressable style={styles.dashboardCta} onPress={onDashboard}><Store size={19} color="white" /><Text style={styles.dashboardCtaText}>{isSeller ? 'Dashboard commerçant' : 'Mon espace personnel'}</Text><ChevronRight size={18} color="white" /></Pressable>
-    {[['Marketplace', LayoutGrid, 'marketplace'], ['Mes Shorts', CirclePlay, 'shorts'], ['Live Center', Radio, 'live']].map(([label, Icon, tab]) => { const IconComponent = Icon as typeof Store; return <Pressable key={label as string} style={styles.profileMenu} onPress={() => onTab(tab as Tab)}><View style={styles.profileMenuIcon}><IconComponent size={19} color={colors.burgundy} /></View><Text style={styles.profileMenuText}>{label as string}</Text><ChevronRight size={18} color={colors.muted} /></Pressable>; })}
+    <Pressable style={styles.sellCard} onPress={onDashboard} accessibilityRole="button">
+      <View style={styles.flex}><Text style={styles.sellCardTitle}>{isSeller ? 'Mon étal' : 'Mon espace'}</Text><Text style={styles.sellCardText}>{isSeller ? 'Produits, commandes, gains et messages.' : 'Achats, messages et missions.'}</Text></View>
+      <View style={styles.sellCardButton}><ArrowRight size={18} color={ui.onGold} /></View>
+    </Pressable>
+    <Text style={styles.groupLabel}>Raccourcis</Text>
+    <View style={styles.menuGroup}>{shortcuts.map(([label, IconComponent, tab], index) => <Pressable key={label} style={[styles.menuRow, index > 0 && styles.menuRowDivider]} onPress={() => onTab(tab)} accessibilityRole="button"><View style={styles.menuIcon}><IconComponent size={19} color={ui.burgundy} /></View><Text style={styles.menuText}>{label}</Text><ChevronRight size={18} color={ui.muted} /></Pressable>)}</View>
+    <Text style={styles.groupLabel}>Aide et informations</Text>
     <SupportLinks />
-    <Pressable style={styles.outlineCta} onPress={onLogout}><Text style={styles.outlineCtaText}>Se déconnecter</Text></Pressable>
-    <View style={styles.bottomSpace} />
+    <Pressable style={styles.logoutB} onPress={onLogout} accessibilityRole="button"><Text style={styles.logoutBText}>Se déconnecter</Text></Pressable>
   </ScrollView>;
 }
 export default function Index() {
@@ -384,14 +409,74 @@ export default function Index() {
 
   const displayName = user ? ([user.prenom, user.nom].filter(Boolean).join(' ') || user.email || 'Membre Orion') : '';
   const screen = tab === 'home' ? <HomeScreen onTab={setTab} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} onOpenProfile={() => setTab('profile')} onOpenOpportunities={() => router.push('/(client)/opportunities')} onViewOpportunity={(id) => router.push(`/(client)/opportunities/${id}` as any)} onOpenMessages={() => !user ? router.push('/login') : user.role === 'COMMERCANT' ? openDashboard('messages') : router.push('/(client)/messages')} onOpenWallet={() => user?.role === 'COMMERCANT' ? openDashboard() : Alert.alert('Espace commerçant', 'Cette section est réservée aux comptes commerçants.')} /> : tab === 'shorts' ? <ShortsScreen refreshKey={shortRefreshKey} onCreate={() => { void openClip(); }} /> : tab === 'live' ? <LiveCenterScreen onCreateClip={openClip} onOpenProfile={() => setTab('profile')} /> : tab === 'marketplace' ? <MarketplaceScreen /> : !user ? <GuestProfileScreen /> : <ProfileScreen onTab={setTab} onDashboard={openDashboard} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} />;
-  return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={[styles.app, dark && darkStyles.canvas, { maxWidth: contentWidth }]}>{screen}<View style={[styles.bottomNav, dark && darkStyles.bottomNav]}>{(() => {
-  const tabs: { key: Tab; label: string; icon: typeof Home }[] = [{ key: 'home', label: 'Accueil', icon: Home }, { key: 'marketplace', label: 'Marché', icon: LayoutGrid }, { key: 'shorts', label: 'Shorts', icon: CirclePlay }, { key: 'live', label: 'Live', icon: Radio }, { key: 'profile', label: 'Profil', icon: UserRound }];
-  const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={styles.navItem} onPress={() => setTab(item.key)} accessibilityRole="tab" accessibilityState={{ selected: active }} android_ripple={null}>{({ pressed }) => <><View style={[styles.navIconWrap, active && styles.navIconWrapActive, pressed && styles.navIconWrapPressed]}><Icon size={20} color={active ? colors.burgundy : colors.muted} strokeWidth={active ? 2.4 : 1.8} /></View><Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>{item.label}</Text></>}</Pressable>; };
+  return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={[styles.app, dark && darkStyles.canvas, { maxWidth: contentWidth }]}>{screen}<View style={styles.floatingNav}>{(() => {
+  const tabs: { key: Tab | 'missions'; label: string; icon: typeof Home }[] = [{ key: 'home', label: 'Accueil', icon: Home }, { key: 'marketplace', label: 'Marché', icon: LayoutGrid }, { key: 'shorts', label: 'Shorts', icon: CirclePlay }, { key: 'missions', label: 'Missions', icon: Briefcase }, { key: 'profile', label: 'Profil', icon: UserRound }];
+  const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={[styles.floatingItem, active && styles.floatingItemActive]} onPress={() => item.key === 'missions' ? router.push('/(client)/opportunities' as any) : setTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }} android_ripple={null}><Icon size={20} color={active ? ui.onGold : '#F6DFE6'} strokeWidth={active ? 2.4 : 1.9} />{active ? <Text style={styles.floatingLabel} numberOfLines={1}>{item.label}</Text> : null}</Pressable>; };
   return <>{tabs.map(renderTab)}</>;
 })()}</View></View><ShortComposer visible={clipVisible} asset={shortAsset} onClose={closeComposer} onPublished={onShortPublished} onChooseAnother={openClip} /></SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
+  tabContent: { paddingTop: 6, paddingBottom: 120 },
+  searchSticky: { backgroundColor: ui.canvas, paddingTop: 10, paddingBottom: 8 },
+  searchField: { marginHorizontal: 20, height: 52, borderRadius: 26, borderWidth: 1, borderColor: ui.line, backgroundColor: ui.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
+  searchInput: { flex: 1, color: ui.ink, fontSize: 15, paddingVertical: 10 },
+  marketPills: { paddingTop: 12 },
+  marketGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, paddingTop: 10 },
+  marketCard: { width: '47%', flexGrow: 1 },
+  marketPhoto: { height: 190, borderRadius: 20, overflow: 'hidden', backgroundColor: ui.soft },
+  marketName: { color: ui.ink, fontSize: 14, fontWeight: '800', marginTop: 8, paddingRight: 44 },
+  marketMeta: { color: ui.muted, fontSize: 12, marginTop: 1, paddingRight: 44 },
+  favoriteB: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  addB: { position: 'absolute', right: 0, top: 198, width: 40, height: 40, borderRadius: 20, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center' },
+  guestCard: { marginHorizontal: 20, marginTop: 14, backgroundColor: ui.surface, borderRadius: 24, borderWidth: 1, borderColor: ui.line, padding: 20, alignItems: 'center' },
+  guestTitle: { color: ui.ink, fontSize: 22, fontWeight: '800', textAlign: 'center', marginTop: 6 },
+  guestText: { color: ui.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 6, marginBottom: 18 },
+  bigPrimary: { alignSelf: 'stretch', height: 54, borderRadius: 27, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  bigPrimaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  bigGold: { alignSelf: 'stretch', height: 54, borderRadius: 27, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  bigGoldText: { color: ui.onGold, fontSize: 16, fontWeight: '800' },
+  groupLabel: { color: ui.muted, fontSize: 13, fontWeight: '800', marginTop: 24, marginBottom: 8, marginHorizontal: 24 },
+  menuGroup: { marginHorizontal: 20, backgroundColor: ui.surface, borderRadius: 20, borderWidth: 1, borderColor: ui.line, overflow: 'hidden' },
+  menuRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
+  menuRowDivider: { borderTopWidth: 1, borderTopColor: ui.line },
+  menuIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: ui.soft, alignItems: 'center', justifyContent: 'center' },
+  menuText: { flex: 1, color: ui.ink, fontSize: 15, fontWeight: '700' },
+  profileCardB: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginTop: 12 },
+  profileNameB: { color: ui.ink, fontSize: 22, fontWeight: '800' },
+  profileRoleB: { color: ui.goldDeep, fontSize: 13, fontWeight: '800', marginTop: 2 },
+  logoutB: { marginHorizontal: 20, marginTop: 24, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: ui.line, alignItems: 'center', justifyContent: 'center' },
+  logoutBText: { color: ui.brand, fontSize: 15, fontWeight: '800' },
+  homeContent: { paddingTop: 6, paddingBottom: 120 },
+  homeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 10 },
+  wordmark: { color: ui.brand, fontSize: 30, fontWeight: '800', letterSpacing: -1, lineHeight: 34 },
+  greeting: { color: ui.muted, fontSize: 13, fontWeight: '600' },
+  stories: { gap: 12, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 4 },
+  homePills: { paddingTop: 16 },
+  featured: { marginHorizontal: 20, marginTop: 16, height: 240, borderRadius: 24, overflow: 'hidden', backgroundColor: ui.soft },
+  featuredPhoto: { backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line },
+  featuredImage: { width: '100%', height: '100%' },
+  featuredContain: { resizeMode: 'contain' },
+  featuredChip: { position: 'absolute', top: 14, left: 14, backgroundColor: ui.gold, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  featuredChipText: { color: ui.onGold, fontSize: 12, fontWeight: '800' },
+  featuredCard: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
+  featuredName: { color: '#1E1719', fontSize: 15, fontWeight: '800' },
+  featuredMeta: { color: '#6B5A60', fontSize: 12, marginTop: 1 },
+  mosaic: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 12 },
+  mosaicColumn: { flex: 1, gap: 12 },
+  tile: { borderRadius: 20, overflow: 'hidden', backgroundColor: ui.soft },
+  tileImage: { width: '100%', height: '100%' },
+  tilePrice: { position: 'absolute', left: 10, bottom: 10 },
+  emptyCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 16, backgroundColor: ui.surface, borderRadius: 20, borderWidth: 1, borderColor: ui.line, padding: 16 },
+  emptyCardText: { flex: 1, color: ui.muted, fontSize: 14, lineHeight: 20 },
+  sellCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginTop: 20, backgroundColor: '#3A0817', borderRadius: 22, padding: 16 },
+  sellCardTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  sellCardText: { color: '#F6DFE6', fontSize: 13, marginTop: 2 },
+  sellCardButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center' },
+  floatingNav: { position: 'absolute', left: 16, right: 16, bottom: 16, height: 66, borderRadius: 33, backgroundColor: '#3A0817', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, shadowColor: '#1E030C', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  floatingItem: { height: 48, minWidth: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
+  floatingItemActive: { backgroundColor: ui.gold, paddingHorizontal: 14 },
+  floatingLabel: { color: ui.onGold, fontSize: 13, fontWeight: '800' },
   loginPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: ui.brand, paddingHorizontal: 14, paddingVertical: 9 },
   loginPillText: { color: ui.onBrand, fontSize: 13, fontWeight: '800' },
   guestHero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, marginTop: 16, marginBottom: 16 },
@@ -437,7 +522,6 @@ const styles = StyleSheet.create({
   avatarText: { color: 'white', fontWeight: '700', fontSize: 11 },
   greetingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 18 },
   eyebrow: { color: colors.muted, fontSize: 10, fontWeight: '600', marginBottom: 7 },
-  greeting: { color: colors.ink, fontSize: 25, fontWeight: '700', letterSpacing: -0.5 },
   subtle: { color: colors.muted, fontSize: 13, marginTop: 4 },
   createMini: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.burgundy, alignItems: 'center', justifyContent: 'center', shadowColor: colors.burgundy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
   walletCard: { borderRadius: 18, padding: 18, marginBottom: 18 },

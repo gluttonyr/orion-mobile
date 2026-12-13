@@ -11,7 +11,7 @@ import { Chip, EmptyState, Input, ProductCard } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
 import { getSellingProductPrice } from "@/features/products/pricing";
 import { Text } from '@/components/ui/OrionText';
-import { GoldBar, Woven } from '@/components/orion/Motifs';
+import { ScreenTitle } from '@/components/orion/Vitrine';
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -47,11 +47,7 @@ export default function SearchScreen() {
       <AppHeader variant="public" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
 
-        <Woven style={styles.hero}>
-          <Text style={styles.heroTitle}>Le grand marché</Text>
-          <GoldBar />
-          <Text style={styles.heroCopy}>Mode, artisanat, beauté, épicerie : les produits des boutiques d’ici.</Text>
-        </Woven>
+        <ScreenTitle title="Le marché" subtitle="Les produits des boutiques d’ici." style={{ paddingTop: 0 }} />
 
         {/* Search */}
         <View style={styles.searchBox}>

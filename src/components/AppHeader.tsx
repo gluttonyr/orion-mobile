@@ -1,11 +1,10 @@
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Palette, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
+import { ui } from '@/constants/scheme';
 import { useAuth } from '@/features/auth/hooks';
 import { useCart } from '@/store/cart-store';
 import { Avatar } from '@/components/ui/Avatar';
-import { OrionLogo } from '@/components/OrionLogo';
 import { Text } from '@/components/ui/OrionText';
 
 type AppHeaderProps =
@@ -20,7 +19,10 @@ type AppHeaderProps =
       onRight?: () => void;
     };
 
-/** Single themeable header used across the app — replaces the former PublicHeader / AppHeader / ScreenHeader trio. */
+/**
+ * En-tête unique de l'app, direction B (« La vitrine vivante ») : posé sur le fond rosé, sans ombre,
+ * boutons ronds blancs, et un grand titre bordeaux aligné à gauche comme dans une app native.
+ */
 export function AppHeader(props: AppHeaderProps) {
   const router = useRouter();
 
@@ -28,25 +30,18 @@ export function AppHeader(props: AppHeaderProps) {
     const { title, subtitle, onBack, rightIcon, onRight } = props;
     return (
       <View style={styles.container}>
-        <TouchableOpacity style={styles.roundBtn} onPress={onBack ?? (() => router.back())} hitSlop={6}>
-          <Ionicons name="arrow-back" size={20} color={Palette.primary[500]} />
-        </TouchableOpacity>
-
-        <View style={[styles.center, styles.backCenter]}>
-          <OrionLogo size={28} boxed={false} />
-          <View style={styles.backTexts}>
-            <Text style={styles.title} numberOfLines={1}>{title}</Text>
-            {subtitle && <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>}
-          </View>
-        </View>
-
-        {rightIcon && onRight ? (
-          <TouchableOpacity style={styles.roundBtn} onPress={onRight} hitSlop={6}>
-            <Ionicons name={rightIcon} size={20} color={Palette.primary[500]} />
+        <View style={styles.bar}>
+          <TouchableOpacity style={styles.roundBtn} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} hitSlop={6} accessibilityRole="button" accessibilityLabel="Retour">
+            <Ionicons name="arrow-back" size={20} color={ui.ink} />
           </TouchableOpacity>
-        ) : (
-          <View style={styles.roundBtnPlaceholder} />
-        )}
+          {rightIcon && onRight ? (
+            <TouchableOpacity style={styles.roundBtn} onPress={onRight} hitSlop={6} accessibilityRole="button">
+              <Ionicons name={rightIcon} size={20} color={ui.ink} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        {title ? <Text style={styles.title} numberOfLines={2} accessibilityRole="header">{title}</Text> : null}
+        {subtitle ? <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text> : null}
       </View>
     );
   }
@@ -54,25 +49,27 @@ export function AppHeader(props: AppHeaderProps) {
   if (props.variant === 'authenticated') {
     const { title, onNotification } = props;
     const { user } = useAuth();
-    const initials =
-      (`${(user?.prenom ?? '')[0] ?? ''}${(user?.nom ?? '')[0] ?? ''}`.toUpperCase() || 'U');
-
+    const initials = (`${(user?.prenom ?? '')[0] ?? ''}${(user?.nom ?? '')[0] ?? ''}`.toUpperCase() || 'U');
     return (
       <View style={styles.container}>
-        <View style={styles.logoRow}>
-          <OrionLogo size={34} boxed={false} />
-          <View>
-            <Text style={styles.logoName}>ORION</Text>
-            {title && <Text style={styles.pageTitle}>{title}</Text>}
+        <View style={styles.bar}>
+          <View style={styles.barStart}>
+            {router.canGoBack() ? (
+              <TouchableOpacity style={styles.roundBtn} onPress={() => router.back()} hitSlop={6} accessibilityRole="button" accessibilityLabel="Retour">
+                <Ionicons name="arrow-back" size={20} color={ui.ink} />
+              </TouchableOpacity>
+            ) : <Text style={styles.wordmark}>Orion</Text>}
+          </View>
+          <View style={styles.actions}>
+            {onNotification ? (
+              <TouchableOpacity style={styles.roundBtn} onPress={onNotification} hitSlop={6} accessibilityRole="button" accessibilityLabel="Notifications">
+                <Ionicons name="notifications-outline" size={20} color={ui.ink} />
+              </TouchableOpacity>
+            ) : null}
+            <Avatar initials={initials} size={44} ring />
           </View>
         </View>
-
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.roundBtn} onPress={onNotification} hitSlop={6}>
-            <Ionicons name="notifications-outline" size={20} color={Palette.textSecondary} />
-          </TouchableOpacity>
-          <Avatar initials={initials} size={38} ring />
-        </View>
+        {title ? <Text style={styles.title} numberOfLines={2} accessibilityRole="header">{title}</Text> : null}
       </View>
     );
   }
@@ -86,137 +83,48 @@ export function AppHeader(props: AppHeaderProps) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.logoRow}>
-        {showBack && (
-          <TouchableOpacity style={styles.roundBtn} onPress={() => router.back()} hitSlop={6}>
-            <Ionicons name="arrow-back" size={18} color={Palette.primary[500]} />
-          </TouchableOpacity>
-        )}
-        <OrionLogo size={34} boxed={false} />
-        <View>
-          <Text style={styles.logoName}>ORION</Text>
-          <Text style={styles.pageTitle}>Marketplace africaine</Text>
+      <View style={styles.bar}>
+        <View style={styles.barStart}>
+          {showBack ? (
+            <TouchableOpacity style={styles.roundBtn} onPress={() => router.back()} hitSlop={6} accessibilityRole="button" accessibilityLabel="Retour">
+              <Ionicons name="arrow-back" size={20} color={ui.ink} />
+            </TouchableOpacity>
+          ) : null}
+          <Text style={styles.wordmark}>Orion</Text>
         </View>
-      </View>
-
-      {/* Navigation between sections happens via the bottom tab bar — this header only ever holds cart + a single trailing action, so it can never overflow narrow screens. */}
-      <View style={styles.actions}>
-        <TouchableOpacity style={styles.roundBtn} onPress={() => router.push('/cart')} hitSlop={6}>
-          <Ionicons name="bag-outline" size={19} color={Palette.textSecondary} />
-          {cartCount > 0 && (
-            <View style={styles.cartBadge}>
-              <Text style={styles.cartBadgeText}>{cartCount > 9 ? '9+' : cartCount}</Text>
-            </View>
+        <View style={styles.actions}>
+          <TouchableOpacity style={styles.roundBtn} onPress={() => router.push('/cart')} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`}>
+            <Ionicons name="bag-outline" size={20} color={ui.ink} />
+            {cartCount > 0 ? (
+              <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cartCount > 9 ? '9+' : cartCount}</Text></View>
+            ) : null}
+          </TouchableOpacity>
+          {isAuthenticated ? (
+            <TouchableOpacity onPress={() => router.push('/account')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Mon compte">
+              <Avatar initials={initials} size={44} ring />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')} accessibilityRole="button">
+              <Text style={styles.loginText}>Connexion</Text>
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
-
-        {isAuthenticated ? (
-          <TouchableOpacity onPress={() => router.push('/account')} hitSlop={6}>
-            <Avatar initials={initials} size={38} ring />
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
-            <Ionicons name="log-in-outline" size={15} color={Palette.onPrimary} />
-            <Text style={styles.loginText}>Connexion</Text>
-          </TouchableOpacity>
-        )}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backCenter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  backTexts: { flexShrink: 1, alignItems: 'flex-start' },
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Palette.surface,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    ...Shadows.sm,
-  },
-  center: {
-    flex: 1,
-  },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  logoName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: Palette.primary[500],
-    letterSpacing: 1,
-  },
-  pageTitle: {
-    fontSize: 11,
-    color: Palette.textSecondary,
-    fontWeight: '500',
-    marginTop: 1,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  loginBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Palette.primary[500],
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: Radius.pill,
-  },
-  loginText: {
-    color: Palette.onPrimary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  roundBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.pill,
-    backgroundColor: Palette.neutral[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roundBtnPlaceholder: {
-    width: 38,
-  },
-  cartBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 3,
-    backgroundColor: Palette.secondary[500],
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: Palette.surface,
-  },
-  cartBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: Palette.onPrimary,
-  },
-  title: {
-    fontSize: Typography.h3.fontSize,
-    fontWeight: '700',
-    color: Palette.text,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 12,
-    color: Palette.textSecondary,
-    marginTop: 1,
-    textAlign: 'center',
-  },
+  container: { backgroundColor: ui.canvas, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44 },
+  barStart: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  wordmark: { color: ui.brand, fontSize: 28, fontWeight: '800', letterSpacing: -1 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  roundBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: ui.line, backgroundColor: ui.surface, alignItems: 'center', justifyContent: 'center' },
+  loginBtn: { height: 44, justifyContent: 'center', backgroundColor: ui.burgundy, paddingHorizontal: 18, borderRadius: 22 },
+  loginText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  cartBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  cartBadgeText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
+  title: { color: ui.brand, fontSize: 28, fontWeight: '800', letterSpacing: -0.7, lineHeight: 32, marginTop: 14 },
+  subtitle: { color: ui.muted, fontSize: 14, lineHeight: 20, marginTop: 4 },
 });

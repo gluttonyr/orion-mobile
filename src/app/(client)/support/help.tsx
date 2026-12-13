@@ -8,7 +8,6 @@ import { BottomTabInset, Palette, Radius, Spacing } from "@/constants/theme";
 import { supportService, type HelpCategory } from "@/features/support/content";
 import { SupportContact } from "@/features/support/SupportContact";
 import { ui } from "@/constants/scheme";
-import { GoldBar, MarketTag, Woven } from "@/components/orion/Motifs";
 import { Text, TextInput } from '@/components/ui/OrionText';
 
 /** Centre d'aide — équivalent mobile de /aide (questions gérées par l'admin sur le web). */
@@ -42,16 +41,12 @@ export default function HelpScreen() {
     <SafeAreaView style={styles.flex} edges={["top"]}>
       <AppHeader variant="back" title="Centre d’aide" subtitle="Comment pouvons-nous t’aider ?" />
       <ScrollView contentContainerStyle={{ paddingBottom: BottomTabInset }} keyboardShouldPersistTaps="handled">
-        <Woven style={styles.hero}>
-          <Text style={styles.heroTitle}>Comment pouvons-nous t’aider ?</Text>
-          <GoldBar />
+        <View style={styles.hero}>
           <View style={styles.search}>
             <Ionicons name="search" size={17} color={ui.brand} />
             <TextInput value={query} onChangeText={setQuery} placeholder="Paiement, commande, boutique, compte…" placeholderTextColor={ui.muted} style={styles.searchInput} />
           </View>
           <View style={styles.board}>
-            <View style={styles.pin} />
-            <MarketTag>Accès rapides</MarketTag>
             {([["cube-outline", "Suivre ma commande", "Mes achats et leur statut", "/(client)/orders"], ["storefront-outline", "Le grand marché", "Les produits des boutiques d’ici", "/(client)/search"], ["briefcase-outline", "Trouver une mission", "Le tableau des missions", "/(client)/opportunities"]] as const).map(([icon, title, copy, href]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => router.push(href as any)}>
                 <View style={styles.shortcutIcon}><Ionicons name={icon} size={20} color={ui.gold} /></View>
@@ -60,7 +55,7 @@ export default function HelpScreen() {
               </TouchableOpacity>
             ))}
           </View>
-        </Woven>
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
           {[{ id: "all" as const, titre: "Tout" }, ...categories].map((category) => (
             <TouchableOpacity key={category.id} style={[styles.tab, active === category.id && styles.tabActive]} onPress={() => setActive(category.id)}>
@@ -98,14 +93,12 @@ export default function HelpScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: ui.canvas },
-  hero: { margin: Spacing.four, borderRadius: 24, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 34 },
-  heroTitle: { color: "#FFFFFF", fontSize: 28, fontWeight: "800", lineHeight: 32, letterSpacing: -0.6 },
-  search: { flexDirection: "row", alignItems: "center", gap: Spacing.two, marginTop: 18, paddingHorizontal: Spacing.four, borderRadius: Radius.pill, backgroundColor: "#FFFFFF" },
+  hero: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 18 },
+  search: { height: 52, flexDirection: "row", alignItems: "center", gap: Spacing.two, paddingHorizontal: 18, borderRadius: 26, borderWidth: 1, borderColor: ui.line, backgroundColor: ui.surface },
   searchInput: { flex: 1, paddingVertical: 14, color: ui.ink, fontSize: 14 },
-  board: { marginTop: 24, backgroundColor: "#FFFFFF", borderRadius: 18, paddingHorizontal: 14, paddingTop: 24, paddingBottom: 10, gap: 4, transform: [{ rotate: "1deg" }] },
-  pin: { position: "absolute", top: -11, alignSelf: "center", width: 22, height: 22, borderRadius: 11, borderWidth: 4, borderColor: "#FFFFFF", backgroundColor: ui.gold },
+  board: { marginTop: 14, backgroundColor: ui.surface, borderRadius: 20, borderWidth: 1, borderColor: ui.line, paddingHorizontal: 14, paddingVertical: 8, gap: 2 },
   shortcut: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
-  shortcutIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: ui.burgundy, alignItems: "center", justifyContent: "center" },
+  shortcutIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: ui.burgundy, alignItems: "center", justifyContent: "center" },
   shortcutTitle: { color: ui.brand, fontSize: 15, fontWeight: "800" },
   shortcutCopy: { color: ui.muted, fontSize: 12 },
   tabs: { paddingHorizontal: Spacing.four, gap: Spacing.two },

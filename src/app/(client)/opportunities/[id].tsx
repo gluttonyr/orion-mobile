@@ -78,7 +78,7 @@ export default function OpportunityDetailScreen() {
 
   return (
     <SafeAreaView style={styles.flex} edges={["top"]}>
-      <AppHeader variant="back" title="Détail opportunité" />
+      <AppHeader variant="back" title="" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
 
         {/* Bandeau tissé : type, titre, ville et paie sur étiquette, comme sur le site */}

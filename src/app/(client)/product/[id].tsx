@@ -7,8 +7,7 @@ import { useCart } from "@/store/cart-store";
 import { useImage } from "@/store/image-store";
 import { useAuth } from "@/features/auth/hooks";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AppHeader } from "@/components/AppHeader";
-import { BottomTabInset, Palette, Radius, Shadows, Spacing, Typography } from "@/constants/theme";
+import { Palette, Radius, Shadows, Spacing, Typography } from "@/constants/theme";
 import { formatCurrency } from "@/lib/format";
 import { getSellingProductPrice } from "@/features/products/pricing";
 import { productsApi, type ProductReviewList } from "@/features/products/api";
@@ -24,7 +23,7 @@ import { Text } from '@/components/ui/OrionText';
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { addToCart } = useCart();
+  const { addToCart, items: cartItems } = useCart();
   const { showToast } = useToast();
   const favorite = useFavoriteProduct(Number(id) || undefined);
   const toggleFavorite = async () => {
@@ -103,8 +102,7 @@ export default function ProductDetailScreen() {
 
   return (
     <SafeAreaView style={styles.flex} edges={["top"]}>
-      <AppHeader variant="back" title="Détail produit" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
 
         <View style={styles.imageBox}>
           {selectedImage || product.image ? (
@@ -118,6 +116,19 @@ export default function ProductDetailScreen() {
               <Ionicons name="cube-outline" size={80} color={Palette.neutral[300]} />
             </View>
           )}
+          <View style={styles.photoBar}>
+            <TouchableOpacity style={styles.photoBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel="Retour">
+              <Ionicons name="arrow-back" size={20} color={ui.ink} />
+            </TouchableOpacity>
+            <View style={styles.photoBarEnd}>
+              <TouchableOpacity style={styles.photoBtn} onPress={() => void toggleFavorite()} disabled={favorite.saving} accessibilityRole="button" accessibilityLabel={favorite.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"}>
+                <Ionicons name={favorite.isFavorite ? "heart" : "heart-outline"} size={20} color={ui.burgundy} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.photoBtn} onPress={() => router.push("/cart")} accessibilityRole="button" accessibilityLabel="Voir le panier">
+                <Ionicons name="bag-outline" size={20} color={ui.ink} />
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
 
         {gallery.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryThumbs}>{gallery.map((image, index) => <TouchableOpacity key={`${image}-${index}`} accessibilityRole="button" accessibilityLabel={`Afficher l’image ${index + 1}`} onPress={() => setSelectedImage(image)} style={[styles.galleryThumb, (selectedImage || product.image) === image && styles.galleryThumbActive]}><Image source={{ uri: getBoutiqueImageUrl(image) }} style={styles.galleryThumbImage} /></TouchableOpacity>)}</ScrollView> : null}
@@ -127,10 +138,6 @@ export default function ProductDetailScreen() {
           <View style={styles.infoHeader}>
             <View style={styles.titleRow}>
             <Text style={[styles.productName, { flex: 1 }]}>{product.nom}</Text>
-            <TouchableOpacity onPress={() => void toggleFavorite()} disabled={favorite.saving} hitSlop={8} accessibilityLabel={favorite.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris"} style={styles.likeButton}>
-              <Ionicons name={favorite.isFavorite ? "heart" : "heart-outline"} size={22} color={favorite.isFavorite ? Palette.danger.base : Palette.textSecondary} />
-              {favorite.count != null ? <Text style={styles.likeCount}>{favorite.count}</Text> : null}
-            </TouchableOpacity>
             </View>
             {product.categorie && (
               <Chip label={product.categorie.libellé} tone="primary" size="sm" />
@@ -167,29 +174,9 @@ export default function ProductDetailScreen() {
               >
                 <Ionicons name="add" size={18} color={Palette.textSecondary} />
               </TouchableOpacity>
-              <View style={styles.totalBox}>
-                <Text style={styles.totalLabel}>Total</Text>
-                <Text style={styles.totalValue}>{formatCurrency(getSellingProductPrice(product) * quantity)}</Text>
-              </View>
             </View>
           </View>
 
-          <View style={styles.actionRow}>
-            <Button
-              title={added ? "✓ Ajouté !" : "Ajouter au panier"}
-              onPress={handleAddToCart}
-              variant="outline"
-              icon="cart-outline"
-              style={styles.actionBtn}
-            />
-            <Button
-              title={isAuthenticated ? "Acheter" : "Se connecter pour acheter"}
-              onPress={() => router.push(isAuthenticated ? "/cart" : "/login")}
-              variant="primary"
-              icon="card-outline"
-              style={styles.actionBtn}
-            />
-          </View>
           <View style={styles.trust}>
             {([["shield-checkmark-outline", "Argent protégé", "jusqu’à la remise"], ["qr-code-outline", "Remise par code QR", "au vendeur"], ["headset-outline", "Service client", "7j/7"]] as const).map(([icon, title, copy]) => <View key={title} style={styles.trustItem}><View style={styles.trustIcon}><Ionicons name={icon} size={18} color={ui.gold} /></View><Text style={styles.trustText}><Text style={styles.trustStrong}>{title}</Text> {copy}</Text></View>)}
           </View>
@@ -223,25 +210,47 @@ export default function ProductDetailScreen() {
           </ScrollView>
         </View> : null}
       </ScrollView>
+      <View style={styles.buyBar}>
+        <View style={styles.buyTotal}>
+          <Text style={styles.buyTotalLabel}>Total</Text>
+          <Text style={styles.buyTotalValue} numberOfLines={1}>{formatCurrency(getSellingProductPrice(product) * quantity)}</Text>
+        </View>
+        <TouchableOpacity style={styles.buyAdd} onPress={handleAddToCart} accessibilityRole="button" accessibilityLabel="Ajouter au panier">
+          <Ionicons name={added ? "checkmark" : "bag-add-outline"} size={22} color={ui.onGold} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.buyNow} onPress={() => { if (isAuthenticated) { if (!cartItems.some((item) => item.id === product.id.toString())) handleAddToCart(); router.push("/cart"); } else router.push("/login"); }} accessibilityRole="button">
+          <Text style={styles.buyNowText}>{isAuthenticated ? "Acheter" : "Se connecter"}</Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: Palette.background },
-  imageBox: { backgroundColor: Palette.surface, marginHorizontal: Spacing.four, borderRadius: Radius.lg, overflow: "hidden", marginBottom: Spacing.four, marginTop: Spacing.three, ...Shadows.sm },
-  image: { width: "100%", height: 280 },
+  flex: { flex: 1, backgroundColor: ui.canvas },
+  imageBox: { backgroundColor: ui.soft, overflow: "hidden", borderBottomLeftRadius: 28, borderBottomRightRadius: 28, marginBottom: Spacing.four },
+  photoBar: { position: "absolute", top: 14, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
+  photoBarEnd: { flexDirection: "row", gap: 10 },
+  photoBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center" },
+  buyBar: { position: "absolute", left: 16, right: 16, bottom: 16, height: 70, borderRadius: 35, backgroundColor: "#3A0817", flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 22, paddingRight: 8, shadowColor: "#1E030C", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
+  buyTotal: { flex: 1 },
+  buyTotalLabel: { color: "#F6DFE6", fontSize: 12, fontWeight: "700" },
+  buyTotalValue: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
+  buyAdd: { width: 54, height: 54, borderRadius: 27, backgroundColor: ui.gold, alignItems: "center", justifyContent: "center" },
+  buyNow: { height: 54, borderRadius: 27, paddingHorizontal: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  buyNowText: { color: ui.burgundy, fontSize: 15, fontWeight: "800" },
+  image: { width: "100%", height: 400 },
   galleryThumbs: { paddingHorizontal: Spacing.four, gap: Spacing.two, marginTop: -Spacing.two, marginBottom: Spacing.four },
   galleryThumb: { borderWidth: 2, borderColor: 'transparent', borderRadius: Radius.md, overflow: 'hidden' },
   galleryThumbActive: { borderColor: Palette.primary[500] },
   galleryThumbImage: { width: 58, height: 58 },
-  imagePlaceholder: { height: 280, alignItems: "center", justifyContent: "center", backgroundColor: Palette.neutral[100] },
-  infoCard: { backgroundColor: Palette.surface, marginHorizontal: Spacing.four, borderRadius: Radius.lg, padding: Spacing.five, marginBottom: Spacing.four, ...Shadows.sm },
+  imagePlaceholder: { height: 400, alignItems: "center", justifyContent: "center", backgroundColor: Palette.neutral[100] },
+  infoCard: { backgroundColor: ui.surface, marginHorizontal: 20, borderRadius: 24, borderWidth: 1, borderColor: ui.line, padding: 18, marginBottom: Spacing.four },
   infoHeader: { marginBottom: Spacing.four, gap: Spacing.two },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.two },
   likeButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: Spacing.one },
   likeCount: { fontSize: 12, fontWeight: "700", color: Palette.textSecondary },
-  productName: { fontSize: Typography.h2.fontSize, fontWeight: "800", color: Palette.text },
+  productName: { fontSize: 26, fontWeight: "800", color: ui.ink, letterSpacing: -0.5, lineHeight: 30 },
   priceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingTop: Spacing.four, borderTopWidth: 1, borderTopColor: Palette.border, marginBottom: Spacing.five },
   priceTagText: { fontSize: 20 },
   priceLabel: { fontSize: 12, color: Palette.textSecondary, marginTop: 2 },

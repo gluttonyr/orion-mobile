@@ -38,7 +38,7 @@ export function StatTile({ icon, value, label, tone = 'primary', style }: StatTi
       <View style={[styles.iconBox, { backgroundColor: TONE_BG_MAP[tone] }]}>
         <Ionicons name={icon} size={18} color={TONE_MAP[tone]} />
       </View>
-      <Text style={styles.value}>{value}</Text>
+      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
     </View>
   );
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   value: {
-    fontSize: Typography.h2.fontSize,
+    fontSize: 19,
     fontWeight: '800',
     color: Palette.text,
   },

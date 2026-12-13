@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, marginTop: 8 },
   heroTitle: { color: "#FFFFFF", fontSize: 30, fontWeight: "800", lineHeight: 33, letterSpacing: -0.8 },
   heroCopy: { color: "#F6DFE6", fontSize: 14, lineHeight: 20, marginTop: 14 },
-  ambition: { borderRadius: 22, padding: 20, gap: 8, transform: [{ rotate: "1deg" }] },
+  ambition: { borderRadius: 22, padding: 20, gap: 8 },
   ambitionLabel: { color: ui.onGold, fontSize: 13, fontWeight: "700" },
   ambitionText: { color: ui.onGold, fontSize: 21, fontWeight: "800", lineHeight: 26 },
   sectionTitle: { color: ui.brand, fontSize: 24, fontWeight: "800", letterSpacing: -0.4, marginTop: 18 },

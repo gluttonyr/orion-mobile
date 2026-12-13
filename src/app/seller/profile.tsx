@@ -73,7 +73,7 @@ export default function SellerProfileScreen() {
       />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: BottomTabInset }}>
 
-        <Woven>
+        <Woven style={styles.profileHero}>
           <View style={styles.avatarContainer}>
             {profileImage ? (
               <Image source={{ uri: profileImage }} style={styles.avatar} />
