@@ -56,6 +56,11 @@ export function BogolanBand({ style }: { style?: StyleProp<ViewStyle> }) {
   return <Tiled source={tiles.couleur} tileWidth={160} tileHeight={160} style={[styles.band, style]} />;
 }
 
+/** Pavage de bogolan d'une zone (à placer en absolu), tuiles carrées de `tileSize` points. */
+export function BogolanTiles({ tone = 'bordeaux', tileSize = 80, style }: { tone?: BogolanTone; tileSize?: number; style?: StyleProp<ViewStyle> }) {
+  return <Tiled source={tiles[tone]} tileWidth={tileSize} tileHeight={tileSize} style={[StyleSheet.absoluteFill, style]} />;
+}
+
 /** Lisière de pagne : bandes tissées bordeaux, or, noir et blanc. */
 export function PagneStrip({ style, height = 8 }: { style?: StyleProp<ViewStyle>; height?: number }) {
   // La tuile fait 106 × 10 : on garde ses proportions à la hauteur demandée.
