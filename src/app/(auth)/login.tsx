@@ -3,12 +3,28 @@ import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, St
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react-native';
 import { useAuth } from '@/features/auth/hooks';
-import { useProducts } from '@/features/products/hooks';
-import { uploadedImageUrl } from '@/features/redesign/mappers';
 import { useToast } from '@/store/toast-store';
 import { ui } from '@/constants/scheme';
-import { BogolanBand } from '@/components/orion/Motifs';
+import { BogolanTiles } from '@/components/orion/Motifs';
 import { Text, TextInput } from '@/components/ui/OrionText';
+
+// Mosaïque de la maquette « B · Connexion », reproduite à l'identique (mêmes photos, mêmes hauteurs).
+const MOSAIC = [
+  { marginTop: 40, items: [
+    { image: require('../../../assets/images/vitrine/atelier-ewe.jpg'), height: 170 },
+    { image: require('../../../assets/images/vitrine/saveurs-kloto.jpg'), height: 150 },
+    { image: require('../../../assets/images/vitrine/pots-ceramique.jpg'), height: 150 },
+  ] },
+  { marginTop: 0, items: [
+    { image: require('../../../assets/images/vitrine/sac-cuir.jpg'), height: 150 },
+    { image: require('../../../assets/images/vitrine/tech-agoe.jpg'), height: 170 },
+    { image: require('../../../assets/images/vitrine/karite-dor.jpg'), height: 150 },
+  ] },
+  { marginTop: 70, items: [
+    { image: require('../../../assets/images/vitrine/sac-tresse.jpg'), height: 160 },
+    { image: require('../../../assets/images/vitrine/baskets.jpg'), height: 160 },
+  ] },
+];
 
 /**
  * Connexion, direction B : une mosaïque de vrais produits, la marque, deux gros boutons.
@@ -19,14 +35,11 @@ export default function LoginScreen() {
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const { login } = useAuth();
   const { showToast } = useToast();
-  const { products } = useProducts();
   const [showForm, setShowForm] = useState(Boolean(returnTo));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const photos = products.map((product) => uploadedImageUrl(product.image)).filter(Boolean).slice(0, 8);
-  const columns = [photos.filter((_, index) => index % 3 === 0), photos.filter((_, index) => index % 3 === 1), photos.filter((_, index) => index % 3 === 2)];
   const registerHref = returnTo === 'checkout' ? { pathname: '/register' as const, params: { returnTo } } : '/register' as const;
 
   const handleLogin = async () => {
@@ -43,31 +56,27 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Mosaïque inclinée de vrais produits ; bogolan coloré tant que le catalogue est vide */}
-      <View style={styles.mosaicWrap} pointerEvents="none">
-        {photos.length >= 3 ? (
-          <View style={styles.mosaic}>
-            {columns.map((column, columnIndex) => (
-              <View key={columnIndex} style={[styles.mosaicColumn, { marginTop: [40, 0, 70][columnIndex] }]}>
-                {column.map((uri, index) => <Image key={`${uri}-${index}`} source={{ uri }} style={[styles.mosaicImage, { height: (index + columnIndex) % 2 === 0 ? 170 : 150 }]} />)}
-              </View>
-            ))}
+      {/* Mosaïque inclinée de vrais produits */}
+      <View style={styles.mosaic} pointerEvents="none">
+        {MOSAIC.map((column, columnIndex) => (
+          <View key={columnIndex} style={[styles.mosaicColumn, { marginTop: column.marginTop }]}>
+            {column.items.map((item, index) => <Image key={index} source={item.image} style={[styles.mosaicImage, { height: item.height }]} />)}
           </View>
-        ) : <BogolanBand style={styles.mosaicFallback} />}
+        ))}
       </View>
 
       {!showForm ? (
         <View style={styles.sheet}>
-          <BogolanBand style={styles.sheetStrip} />
+          <View style={styles.sheetStrip}><BogolanTiles tone="couleur" tileSize={120} /></View>
           <View style={styles.brandRow}>
             <View style={styles.brandMark}><Text style={styles.brandMarkText}>ORO</Text></View>
             <View>
               <Text style={styles.brandName}>ORION</Text>
-              <Text style={styles.brandCaption}>Commerce et opportunités</Text>
+              <Text style={styles.brandCaption}>Commerce · Opportunités</Text>
             </View>
           </View>
           <Text style={styles.title} accessibilityRole="header">Les boutiques d’ici, dans votre poche.</Text>
-          <Text style={styles.copy}>Achetez, vendez ou trouvez une mission. Paiement par Mobile Money.</Text>
+          <Text style={styles.copy}>Achetez, vendez ou trouvez une opportunité. Paiement par Mobile Money.</Text>
           <View style={styles.actions}>
             <Pressable style={styles.primary} onPress={() => setShowForm(true)} accessibilityRole="button"><Text style={styles.primaryText}>Se connecter</Text></Pressable>
             <Link href={registerHref} asChild>
@@ -124,26 +133,24 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: ui.canvas, overflow: 'hidden' },
   flexText: { flex: 1 },
-  mosaicWrap: { position: 'absolute', top: -30, left: -24, right: -24, height: 520, overflow: 'hidden' },
-  mosaic: { flexDirection: 'row', gap: 10, transform: [{ rotate: '-6deg' }] },
+  mosaic: { position: 'absolute', top: -30, left: -20, right: -20, height: 470, flexDirection: 'row', gap: 10, transform: [{ rotate: '-6deg' }] },
   mosaicColumn: { flex: 1, gap: 10 },
   mosaicImage: { width: '100%', borderRadius: 20, backgroundColor: ui.soft },
-  mosaicFallback: { top: 0, height: 520 },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 430, backgroundColor: ui.canvas, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingBottom: 28, overflow: 'hidden' },
-  sheetStrip: { position: 'relative', height: 20, marginHorizontal: -24 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 420, backgroundColor: ui.canvas, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingBottom: 28, overflow: 'hidden' },
+  sheetStrip: { position: 'relative', height: 22, marginHorizontal: -24, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22 },
   brandMark: { width: 46, height: 46, borderRadius: 14, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
-  brandMarkText: { color: ui.gold, fontSize: 15, fontWeight: '800' },
+  brandMarkText: { color: ui.gold, fontSize: 16, fontWeight: '800', letterSpacing: -0.5 },
   brandName: { color: ui.brand, fontSize: 18, fontWeight: '800', letterSpacing: 2 },
   brandCaption: { color: ui.goldDeep, fontSize: 12, fontWeight: '700' },
   title: { color: ui.ink, fontSize: 30, fontWeight: '800', lineHeight: 33, letterSpacing: -0.5, marginTop: 20 },
   copy: { color: ui.muted, fontSize: 15, lineHeight: 21, marginTop: 10 },
-  actions: { gap: 10, marginTop: 24 },
+  actions: { gap: 10, marginTop: 'auto' },
   primary: { height: 56, borderRadius: 999, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   gold: { height: 56, borderRadius: 999, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center' },
   goldText: { color: ui.onGold, fontSize: 16, fontWeight: '800' },
-  ghost: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  ghost: { marginTop: 4, alignItems: 'center', justifyContent: 'center' },
   ghostText: { color: ui.brand, fontSize: 14, fontWeight: '800' },
   formSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 180, backgroundColor: ui.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32 },
   formContent: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 32 },
