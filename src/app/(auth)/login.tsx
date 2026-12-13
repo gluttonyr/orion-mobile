@@ -1,24 +1,33 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react-native';
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react-native';
 import { useAuth } from '@/features/auth/hooks';
-import { AuthHeader } from '@/features/auth/AuthHeader';
+import { useProducts } from '@/features/products/hooks';
+import { uploadedImageUrl } from '@/features/redesign/mappers';
 import { useToast } from '@/store/toast-store';
 import { ui } from '@/constants/scheme';
+import { BogolanBand } from '@/components/orion/Motifs';
 import { Text, TextInput } from '@/components/ui/OrionText';
 
-const colors = { burgundy: ui.brand, burgundyDark: ui.brandDark, ink: ui.ink, muted: ui.muted, line: ui.line, white: '#FFFFFF', card: ui.surfaceWarm, field: ui.field, canvas: ui.canvas };
-
+/**
+ * Connexion, direction B : une mosaïque de vrais produits, la marque, deux gros boutons.
+ * « Se connecter » fait monter la feuille du formulaire ; « Explorer sans compte » ouvre l'app.
+ */
 export default function LoginScreen() {
   const router = useRouter();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const { login } = useAuth();
   const { showToast } = useToast();
+  const { products } = useProducts();
+  const [showForm, setShowForm] = useState(Boolean(returnTo));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const photos = products.map((product) => uploadedImageUrl(product.image)).filter(Boolean).slice(0, 8);
+  const columns = [photos.filter((_, index) => index % 3 === 0), photos.filter((_, index) => index % 3 === 1), photos.filter((_, index) => index % 3 === 2)];
+  const registerHref = returnTo === 'checkout' ? { pathname: '/register' as const, params: { returnTo } } : '/register' as const;
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
@@ -34,74 +43,123 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <AuthHeader eyebrow="VOTRE ESPACE ORION" title="Ravi de vous revoir" subtitle="Retrouvez vos boutiques, vos produits et vos échanges au même endroit." />
+      {/* Mosaïque inclinée de vrais produits ; bogolan coloré tant que le catalogue est vide */}
+      <View style={styles.mosaicWrap} pointerEvents="none">
+        {photos.length >= 3 ? (
+          <View style={styles.mosaic}>
+            {columns.map((column, columnIndex) => (
+              <View key={columnIndex} style={[styles.mosaicColumn, { marginTop: [40, 0, 70][columnIndex] }]}>
+                {column.map((uri, index) => <Image key={`${uri}-${index}`} source={{ uri }} style={[styles.mosaicImage, { height: (index + columnIndex) % 2 === 0 ? 170 : 150 }]} />)}
+              </View>
+            ))}
+          </View>
+        ) : <BogolanBand style={styles.mosaicFallback} />}
+      </View>
 
-        <View style={styles.formCard}>
-          <Text style={styles.formTitle}>Connexion</Text>
-          <Text style={styles.formSubtitle}>Connectez-vous à votre compte Orion.</Text>
+      {!showForm ? (
+        <View style={styles.sheet}>
+          <BogolanBand style={styles.sheetStrip} />
+          <View style={styles.brandRow}>
+            <View style={styles.brandMark}><Text style={styles.brandMarkText}>ORO</Text></View>
+            <View>
+              <Text style={styles.brandName}>ORION</Text>
+              <Text style={styles.brandCaption}>Commerce et opportunités</Text>
+            </View>
+          </View>
+          <Text style={styles.title} accessibilityRole="header">Les boutiques d’ici, dans votre poche.</Text>
+          <Text style={styles.copy}>Achetez, vendez ou trouvez une mission. Paiement par Mobile Money.</Text>
+          <View style={styles.actions}>
+            <Pressable style={styles.primary} onPress={() => setShowForm(true)} accessibilityRole="button"><Text style={styles.primaryText}>Se connecter</Text></Pressable>
+            <Link href={registerHref} asChild>
+              <Pressable style={styles.gold} accessibilityRole="button"><Text style={styles.goldText}>Créer un compte</Text></Pressable>
+            </Link>
+            <Pressable style={styles.ghost} onPress={() => router.replace('/')} accessibilityRole="button"><Text style={styles.ghostText}>Explorer sans compte</Text></Pressable>
+          </View>
+        </View>
+      ) : (
+        <ScrollView style={styles.formSheet} contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.handle} />
+          <View style={styles.formHead}>
+            <Pressable style={styles.back} onPress={() => setShowForm(false)} accessibilityRole="button" accessibilityLabel="Retour"><ArrowLeft size={20} color={ui.ink} /></Pressable>
+            <View style={styles.flexText}>
+              <Text style={styles.formTitle} accessibilityRole="header">Connexion</Text>
+              <Text style={styles.formSubtitle}>Ravi de vous revoir sur Orion.</Text>
+            </View>
+          </View>
 
           <Text style={styles.label}>Adresse e-mail</Text>
-          <View style={styles.inputWrap}>
-            <Mail size={18} color={colors.muted} />
-            <TextInput style={styles.input} placeholder="nom@exemple.com" placeholderTextColor="#A3A3A3" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="next" />
+          <View style={styles.field}>
+            <Mail size={18} color={ui.muted} />
+            <TextInput style={styles.input} placeholder="vous@exemple.com" placeholderTextColor={ui.muted} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="next" />
           </View>
 
           <Text style={styles.label}>Mot de passe</Text>
-          <View style={styles.inputWrap}>
-            <LockKeyhole size={18} color={colors.muted} />
-            <TextInput style={styles.input} placeholder="Votre mot de passe" placeholderTextColor="#A3A3A3" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password" onSubmitEditing={handleLogin} returnKeyType="done" />
+          <View style={styles.field}>
+            <LockKeyhole size={18} color={ui.muted} />
+            <TextInput style={styles.input} placeholder="Votre mot de passe" placeholderTextColor={ui.muted} value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="current-password" onSubmitEditing={handleLogin} returnKeyType="done" />
             <Pressable onPress={() => setShowPassword((value) => !value)} hitSlop={10} accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
-              {showPassword ? <EyeOff size={18} color={colors.muted} /> : <Eye size={18} color={colors.muted} />}
+              {showPassword ? <EyeOff size={18} color={ui.muted} /> : <Eye size={18} color={ui.muted} />}
             </Pressable>
           </View>
 
           <Link href={{ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} } as any} asChild>
-            <Pressable style={styles.forgotLink} hitSlop={6} accessibilityRole="link"><Text style={styles.forgotText}>Mot de passe oublié ?</Text></Pressable>
+            <Pressable style={styles.forgot} hitSlop={6} accessibilityRole="link"><Text style={styles.forgotText}>Mot de passe oublié ?</Text></Pressable>
           </Link>
 
-          <Pressable style={[styles.primaryButton, loading && styles.disabledButton]} onPress={handleLogin} disabled={loading}>
-            <Text style={styles.primaryButtonText}>{loading ? 'Connexion…' : 'Se connecter'}</Text>
+          <Pressable style={[styles.primary, styles.submit, loading && styles.disabled]} onPress={handleLogin} disabled={loading} accessibilityRole="button">
+            <Text style={styles.primaryText}>{loading ? 'Connexion…' : 'Se connecter'}</Text>
           </Pressable>
-
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OU</Text>
-            <View style={styles.dividerLine} />
+          <View style={styles.signupRow}>
+            <Text style={styles.signupText}>Pas encore de compte ?</Text>
+            <Link href={registerHref} asChild>
+              <Pressable hitSlop={8} accessibilityRole="link"><Text style={styles.signupLink}>Créer un compte</Text></Pressable>
+            </Link>
           </View>
-          <Text style={styles.signupText}>Pas encore de compte ? L’inscription est gratuite.</Text>
-          <Link href={returnTo === 'checkout' ? { pathname: '/register', params: { returnTo } } : '/register'} asChild>
-            <Pressable style={styles.secondaryButton} accessibilityRole="button">
-              <Text style={styles.secondaryButtonText}>Créer mon compte</Text>
-              <ArrowRight size={17} color={colors.burgundy} />
-            </Pressable>
-          </Link>
-        </View>
-        <Text style={styles.footer}>ORION · Commerce, boutiques et opportunités</Text>
-      </ScrollView>
+        </ScrollView>
+      )}
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.canvas },
-  container: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 24, justifyContent: 'center' },
-  formCard: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 22, padding: 20, marginTop: -18, elevation: 5, shadowColor: '#3A0817', shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 7 } },
-  formTitle: { color: colors.burgundy, fontSize: 22, fontWeight: '800' },
-  formSubtitle: { color: colors.muted, fontSize: 12, marginTop: 5, marginBottom: 20 },
-  label: { color: colors.ink, fontSize: 12, fontWeight: '700', marginBottom: 7, marginTop: 12 },
-  inputWrap: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: ui.field, paddingHorizontal: 13 },
-  input: { flex: 1, color: colors.ink, fontSize: 14, paddingVertical: 12 },
-  forgotLink: { alignSelf: 'flex-end', marginTop: 10 },
-  forgotText: { color: colors.burgundy, fontSize: 12, fontWeight: '800' },
-  primaryButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.burgundy, borderRadius: 999, marginTop: 22, shadowColor: colors.burgundyDark, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  disabledButton: { opacity: 0.65 },
-  primaryButtonText: { color: colors.white, fontSize: 14, fontWeight: '800' },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22, marginBottom: 14 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: colors.line },
-  dividerText: { color: colors.muted, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
-  signupText: { color: colors.muted, fontSize: 12, textAlign: 'center', marginBottom: 10 },
-  secondaryButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: colors.burgundy, borderRadius: 999, backgroundColor: '#FFFFFF' },
-  secondaryButtonText: { color: colors.burgundy, fontSize: 14, fontWeight: '800' },
-  footer: { textAlign: 'center', color: colors.muted, fontSize: 10, marginTop: 20 },
+  flex: { flex: 1, backgroundColor: ui.canvas, overflow: 'hidden' },
+  flexText: { flex: 1 },
+  mosaicWrap: { position: 'absolute', top: -30, left: -24, right: -24, height: 520, overflow: 'hidden' },
+  mosaic: { flexDirection: 'row', gap: 10, transform: [{ rotate: '-6deg' }] },
+  mosaicColumn: { flex: 1, gap: 10 },
+  mosaicImage: { width: '100%', borderRadius: 20, backgroundColor: ui.soft },
+  mosaicFallback: { top: 0, height: 520 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 430, backgroundColor: ui.canvas, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 24, paddingBottom: 28, overflow: 'hidden' },
+  sheetStrip: { position: 'relative', height: 20, marginHorizontal: -24 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22 },
+  brandMark: { width: 46, height: 46, borderRadius: 14, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  brandMarkText: { color: ui.gold, fontSize: 15, fontWeight: '800' },
+  brandName: { color: ui.brand, fontSize: 18, fontWeight: '800', letterSpacing: 2 },
+  brandCaption: { color: ui.goldDeep, fontSize: 12, fontWeight: '700' },
+  title: { color: ui.ink, fontSize: 30, fontWeight: '800', lineHeight: 33, letterSpacing: -0.5, marginTop: 20 },
+  copy: { color: ui.muted, fontSize: 15, lineHeight: 21, marginTop: 10 },
+  actions: { gap: 10, marginTop: 24 },
+  primary: { height: 56, borderRadius: 999, backgroundColor: ui.burgundy, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  gold: { height: 56, borderRadius: 999, backgroundColor: ui.gold, alignItems: 'center', justifyContent: 'center' },
+  goldText: { color: ui.onGold, fontSize: 16, fontWeight: '800' },
+  ghost: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { color: ui.brand, fontSize: 14, fontWeight: '800' },
+  formSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 180, backgroundColor: ui.surface, borderTopLeftRadius: 32, borderTopRightRadius: 32 },
+  formContent: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 32 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: ui.line },
+  formHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 12 },
+  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: ui.line, alignItems: 'center', justifyContent: 'center' },
+  formTitle: { color: ui.brand, fontSize: 26, fontWeight: '800' },
+  formSubtitle: { color: ui.muted, fontSize: 14, marginTop: 2 },
+  label: { color: ui.ink, fontSize: 13, fontWeight: '700', marginBottom: 7, marginTop: 12 },
+  field: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: ui.line, borderRadius: 14, backgroundColor: ui.canvas, paddingHorizontal: 14 },
+  input: { flex: 1, color: ui.ink, fontSize: 15, paddingVertical: 12 },
+  forgot: { alignSelf: 'flex-end', marginTop: 12 },
+  forgotText: { color: ui.brand, fontSize: 13, fontWeight: '800' },
+  submit: { marginTop: 22 },
+  disabled: { opacity: 0.65 },
+  signupRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 16 },
+  signupText: { color: ui.muted, fontSize: 14 },
+  signupLink: { color: ui.brand, fontSize: 14, fontWeight: '800' },
 });

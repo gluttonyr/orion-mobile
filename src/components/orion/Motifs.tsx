@@ -36,14 +36,17 @@ function Tiled({ source, tileWidth, tileHeight, style }: { source: ImageSourcePr
   );
 }
 
-/** Surface tissée : bordeaux + bogolan clair (défaut), ou or + bogolan bordeaux. */
+/**
+ * Carte de marque (direction B, « La vitrine vivante ») : bordeaux plein, coins de 24,
+ * et seulement une lisière de bogolan coloré en haut. Le tissage plein écran faisait « site web ».
+ * `tone="bordeaux"` donne la variante or ; `edge={false}` retire la lisière.
+ */
 export function Woven({ tone = 'clair', children, style, edge = true }: { tone?: Exclude<BogolanTone, 'couleur'>; children?: ReactNode; style?: StyleProp<ViewStyle>; edge?: boolean }) {
   const background = tone === 'clair' ? ui.burgundy : ui.gold;
   return (
-    <View style={[styles.woven, { backgroundColor: background }, style]}>
-      <Tiled source={tiles[tone]} tileWidth={160} tileHeight={160} style={StyleSheet.absoluteFill} />
+    <View style={[styles.woven, { backgroundColor: background }, style, edge && styles.wovenWithEdge]}>
+      {edge ? <Tiled source={tiles.couleur} tileWidth={96} tileHeight={96} style={styles.wovenEdge} /> : null}
       {children}
-      {edge ? <PagneStrip style={styles.edge} /> : null}
     </View>
   );
 }
@@ -59,30 +62,29 @@ export function PagneStrip({ style, height = 8 }: { style?: StyleProp<ViewStyle>
   return <Tiled source={pagneTile} tileWidth={Math.round(106 * (height / 10))} tileHeight={height} style={[{ height, width: '100%' }, style]} />;
 }
 
-/** Étiquette de prix du marché : carton or, œillet, légèrement penchée. */
-export function MarketTag({ children, holeColor = ui.surface, size = 'md', style, textStyle }: { children: ReactNode; holeColor?: string; size?: 'sm' | 'md' | 'lg'; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
-  const font = size === 'sm' ? 11 : size === 'lg' ? 17 : 13;
+/** Prix en pastille (direction B) : or, arrondi, droit. Garde son ancien nom pour tous les écrans. */
+export function MarketTag({ children, size = 'md', style, textStyle }: { children: ReactNode; holeColor?: string; size?: 'sm' | 'md' | 'lg'; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
+  const font = size === 'sm' ? 12 : size === 'lg' ? 16 : 13;
   return (
     <View style={[styles.tag, size === 'lg' && styles.tagLarge, style]}>
-      <View style={[styles.tagHole, { backgroundColor: holeColor }]} />
       <Text style={[styles.tagText, { fontSize: font }, textStyle]} numberOfLines={1}>{children}</Text>
     </View>
   );
 }
 
-/** Trait or sous un grand titre. */
-export function GoldBar({ style }: { style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.goldBar, style]} />;
+/** Ancien trait or sous les titres : retiré dans la direction B, gardé pour la compatibilité. */
+export function GoldBar(_: { style?: StyleProp<ViewStyle> }) {
+  return null;
 }
 
 const styles = StyleSheet.create({
-  woven: { overflow: 'hidden' },
+  woven: { overflow: 'hidden', borderRadius: 24 },
+  wovenWithEdge: { paddingTop: 30 },
+  wovenEdge: { position: 'absolute', left: 0, right: 0, top: 0, height: 12 },
   tiled: { overflow: 'hidden' },
   edge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   band: { position: 'absolute', left: 0, right: 0, height: 180 },
-  tag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', backgroundColor: ui.gold, borderRadius: 4, paddingLeft: 17, paddingRight: 9, paddingVertical: 4, transform: [{ rotate: '-3deg' }] },
-  tagLarge: { paddingLeft: 22, paddingRight: 14, paddingVertical: 7 },
-  tagHole: { position: 'absolute', left: 6, width: 6, height: 6, borderRadius: 3 },
+  tag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', backgroundColor: ui.gold, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  tagLarge: { paddingHorizontal: 16, paddingVertical: 8 },
   tagText: { color: ui.onGold, fontWeight: '800' },
-  goldBar: { width: 56, height: 5, borderRadius: 999, backgroundColor: ui.gold, marginTop: 14 },
 });
