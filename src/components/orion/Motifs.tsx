@@ -56,6 +56,21 @@ export function BogolanBand({ style }: { style?: StyleProp<ViewStyle> }) {
   return <Tiled source={tiles.couleur} tileWidth={160} tileHeight={160} style={[styles.band, style]} />;
 }
 
+/**
+ * Bande de bogolan coloré d'épaisseur fixe, horizontale ou verticale (tuiles tournées d'un quart de tour).
+ * `length` est requis à la verticale : la bande est construite à plat puis pivotée.
+ */
+export function BogolanStrip({ thickness, vertical = false, length = 0, style }: { thickness: number; vertical?: boolean; length?: number; style?: StyleProp<ViewStyle> }) {
+  if (!vertical) return <View style={[{ height: thickness, overflow: 'hidden' }, style]}><Tiled source={tiles.couleur} tileWidth={thickness} tileHeight={thickness} style={StyleSheet.absoluteFill} /></View>;
+  return (
+    <View style={[{ width: thickness, height: length, overflow: 'hidden' }, style]}>
+      <View style={{ position: 'absolute', width: length, height: thickness, left: (thickness - length) / 2, top: (length - thickness) / 2, transform: [{ rotate: '90deg' }] }}>
+        <Tiled source={tiles.couleur} tileWidth={thickness} tileHeight={thickness} style={StyleSheet.absoluteFill} />
+      </View>
+    </View>
+  );
+}
+
 /** Lisière de pagne : bandes tissées bordeaux, or, noir et blanc. */
 export function PagneStrip({ style, height = 8 }: { style?: StyleProp<ViewStyle>; height?: number }) {
   // La tuile fait 106 × 10 : on garde ses proportions à la hauteur demandée.

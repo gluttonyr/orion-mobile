@@ -1,133 +1,150 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
+import { BriefcaseBusiness, ShoppingBag, Store } from "lucide-react-native";
 import { OrionLogo } from "@/components/OrionLogo";
-import { BogolanBand } from "@/components/orion/Motifs";
+import { BogolanStrip } from "@/components/orion/Motifs";
 import { useAuth } from "@/features/auth/hooks";
 import { Text } from "@/components/ui/OrionText";
 
 // Garde l'écran natif affiché jusqu'à ce que notre écran animé prenne le relais (pas de flash blanc).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const BURGUNDY = "#8A1538"; // même couleur que l'écran natif (app.json) : le relais est invisible
-const CANVAS = "#FAF0F3"; // fond rosé de l'app
+const BURGUNDY = "#8A1538";
 const GOLD = "#E8A93A";
-const LOGO = 120; // même taille que l'image native (imageWidth)
-const PEEK = 76; // hauteur de la feuille rosée visible en bas pendant l'attente
-const MIN_VISIBLE_MS = 1500;
+const LOGO = 120; // même taille que l'écran natif : le logo ne saute pas au passage
+const DURATION = 2100;
+const MIN_VISIBLE_MS = 2400;
+
+const LETTERS = ["O", "r", "i", "o", "n"];
+const PILLS = [
+  { label: "Acheter", Icon: ShoppingBag },
+  { label: "Vendre", Icon: Store },
+  { label: "Opportunités", Icon: BriefcaseBusiness },
+];
 
 /**
- * Écran de démarrage, direction B (« La vitrine vivante »).
- * 1. Le logo de l'écran natif reste en place ; l'anneau or et bordeaux des étals se referme autour.
- * 2. « Orion » et la promesse montent ; une feuille rosée à lisière de bogolan apparaît en bas.
- * 3. Quand la session est prête, la feuille monte et recouvre tout : elle devient le fond de l'app.
- * Rendu par l'app elle-même, il s'affiche aussi dans Expo Go. Mouvement réduit : simple fondu.
+ * Écran de démarrage Orion, rendu par l'app elle-même (il s'affiche aussi dans Expo Go).
+ * Le vrai logo reste au centre, là où l'écran natif l'affichait ; autour, des bandes de bogolan
+ * se croisent à angle droit comme les fils d'un pagne tissé. Le logo monte, reçoit un reflet,
+ * puis le nom et ce que fait Orion (acheter, vendre, saisir des opportunités) apparaissent.
+ * À la sortie, l'écran se lève comme le rideau d'une boutique qui ouvre.
  */
 export function AppSplash() {
   const { isLoading } = useAuth();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [visible, setVisible] = useState(true);
-  const [minElapsed, setMinElapsed] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  const ring = useRef(new Animated.Value(0)).current; // 0 → 1 : l'anneau se referme
-  const words = useRef(new Animated.Value(0)).current; // 0 → 1 : « Orion » puis la promesse
-  const sheet = useRef(new Animated.Value(height)).current; // position haute de la feuille rosée
-  const content = useRef(new Animated.Value(1)).current; // logo et textes, effacés à la sortie
-  const overlay = useRef(new Animated.Value(1)).current;
-  const shape = useRef(new Animated.Value(0)).current; // 0 : carré arrondi de l’écran natif, 1 : rond
+  const [ready, setReady] = useState(false);
+  const t = useRef(new Animated.Value(0)).current; // ligne de temps de l'entrée, en millisecondes
+  const shutter = useRef(new Animated.Value(0)).current; // 0 → 1 : le rideau se lève
 
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => undefined);
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled) return;
-      setReduceMotion(reduce);
-      if (reduce) {
-        ring.setValue(1);
-        shape.setValue(1);
-        words.setValue(1);
-        sheet.setValue(height - PEEK);
-        return;
-      }
-      Animated.sequence([
-        Animated.delay(120),
-        Animated.parallel([
-          Animated.spring(ring, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }),
-          Animated.timing(words, { toValue: 1, duration: 520, delay: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-          Animated.timing(sheet, { toValue: height - PEEK, duration: 620, delay: 360, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]),
-      ]).start();
-      // Le carré de l’icône devient le rond des étals (rayon : propriété de mise en page, animée côté JS)
-      Animated.timing(shape, { toValue: 1, duration: 560, delay: 160, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
-    }).catch(() => undefined);
-    const timer = setTimeout(() => setMinElapsed(true), MIN_VISIBLE_MS);
-    return () => { cancelled = true; clearTimeout(timer); };
-    // La hauteur initiale suffit : l'écran de démarrage ne dure qu'un instant.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (reduce) {
+          t.setValue(DURATION);
+          timer = setTimeout(() => setReady(true), 900);
+          return;
+        }
+        Animated.timing(t, { toValue: DURATION, duration: DURATION, easing: Easing.linear, useNativeDriver: true }).start();
+        timer = setTimeout(() => setReady(true), MIN_VISIBLE_MS);
+      });
+    return () => clearTimeout(timer);
+  }, [t]);
 
   useEffect(() => {
-    if (!minElapsed || isLoading) return;
-    const done = () => setVisible(false);
-    if (reduceMotion) {
-      Animated.timing(overlay, { toValue: 0, duration: 250, useNativeDriver: true }).start(done);
-      return;
-    }
-    // La feuille rosée monte et couvre l'écran : elle devient le fond de l'app, puis l'écran s'efface.
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(content, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.timing(sheet, { toValue: 0, duration: 520, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      ]),
-      Animated.timing(overlay, { toValue: 0, duration: 200, useNativeDriver: true }),
-    ]).start(done);
-  }, [content, isLoading, minElapsed, overlay, reduceMotion, sheet]);
+    if (!ready || isLoading) return;
+    Animated.timing(shutter, { toValue: 1, duration: 620, easing: Easing.inOut(Easing.cubic), useNativeDriver: true })
+      .start(() => setVisible(false));
+  }, [isLoading, ready, shutter]);
 
   if (!visible) return null;
 
-  const ringStyle = {
-    opacity: ring.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
-    transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1.35, 1] }) }],
-  };
-  const rise = (from: number) => ({
-    opacity: words,
-    transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }],
-  });
+  const at = (from: number, to: number, output: number[], easing = Easing.out(Easing.cubic)) =>
+    t.interpolate({ inputRange: [from, to], outputRange: output, easing, extrapolate: "clamp" });
+
+  // Bandes tissées : deux horizontales qui glissent depuis les côtés, deux verticales qui descendent / montent.
+  const weave = Easing.out(Easing.exp);
+  const bands = [
+    { key: "h1", vertical: false, thickness: 44, pos: { top: height * 0.1, left: 0, right: 0 }, move: { translateX: at(0, 620, [-width, 0], weave) } },
+    { key: "v1", vertical: true, thickness: 30, pos: { left: width * 0.12, top: 0 }, move: { translateY: at(110, 730, [-height, 0], weave) } },
+    { key: "h2", vertical: false, thickness: 30, pos: { top: height * 0.86, left: 0, right: 0 }, move: { translateX: at(220, 840, [width, 0], weave) } },
+    { key: "v2", vertical: true, thickness: 44, pos: { right: width * 0.1, top: 0 }, move: { translateY: at(330, 950, [height, 0], weave) } },
+  ];
+
+  // Le logo part du centre (relais de l'écran natif), rebondit, puis monte laisser la place au nom.
+  const logoScale = t.interpolate({ inputRange: [0, 260, 520, 760], outputRange: [1, 0.9, 1.1, 1], extrapolate: "clamp" });
+  const logoRise = at(600, 1050, [0, -72], Easing.inOut(Easing.cubic));
+  const sheen = at(1050, 1500, [-LOGO * 1.4, LOGO * 1.4], Easing.inOut(Easing.quad));
+
+  const contentOut = shutter.interpolate({ inputRange: [0, 0.35], outputRange: [1, 0], extrapolate: "clamp" });
+  const lift = shutter.interpolate({ inputRange: [0, 1], outputRange: [0, -height - 12] });
 
   return (
-    <Animated.View style={[styles.overlay, { opacity: overlay }]} pointerEvents="none" accessibilityLabel="Chargement d’Orion">
-      <Animated.View style={[styles.center, { opacity: content, marginBottom: PEEK }]}>
-        <View style={styles.mark}>
-          <Animated.View style={[styles.ring, ringStyle]} />
-          <Animated.View style={[styles.logoClip, { borderRadius: shape.interpolate({ inputRange: [0, 1], outputRange: [LOGO * 0.2, LOGO / 2] }) }]}>
-            <OrionLogo size={LOGO} boxed={false} />
-          </Animated.View>
-        </View>
-        <Animated.Text style={[styles.name, rise(14)]}>Orion</Animated.Text>
-        <Animated.View style={rise(20)}>
-          <Text style={styles.tagline}>Les boutiques d’ici, dans votre poche.</Text>
+    <Animated.View style={[styles.overlay, { transform: [{ translateY: lift }] }]} pointerEvents="none" accessibilityLabel="Chargement d’Orion">
+      {bands.map((band) => (
+        <Animated.View key={band.key} style={[styles.band, band.pos, { transform: [band.move as never] }]}>
+          <BogolanStrip thickness={band.thickness} vertical={band.vertical} length={height} />
         </Animated.View>
+      ))}
+
+      <Animated.View style={{ opacity: contentOut, transform: [{ translateY: logoRise }, { scale: logoScale }] }}>
+        <View style={styles.logoClip}>
+          <OrionLogo size={LOGO} boxed={false} />
+          <Animated.View style={[styles.sheen, { transform: [{ translateX: sheen }, { rotate: "20deg" }] }]} />
+        </View>
       </Animated.View>
 
-      {/* Feuille rosée : la même que l'écran de connexion, avec sa lisière de bogolan */}
-      <Animated.View style={[styles.sheet, { height, transform: [{ translateY: sheet }] }]}>
-        <BogolanBand style={styles.sheetEdge} />
+      <Animated.View style={[styles.texts, { opacity: contentOut }]}>
+        <View style={styles.word} accessible accessibilityRole="header" accessibilityLabel="Orion">
+          {LETTERS.map((letter, index) => {
+            const start = 980 + index * 70;
+            return (
+              <Animated.Text
+                key={index}
+                style={[styles.letter, { opacity: at(start, start + 240, [0, 1]), transform: [{ translateY: at(start, start + 380, [24, 0], Easing.out(Easing.back(1.8))) }] }]}
+              >
+                {letter}
+              </Animated.Text>
+            );
+          })}
+        </View>
+
+        <View style={styles.pills}>
+          {PILLS.map(({ label, Icon }, index) => {
+            const start = 1380 + index * 120;
+            return (
+              <Animated.View
+                key={label}
+                style={[styles.pill, { opacity: at(start, start + 240, [0, 1]), transform: [{ translateY: at(start, start + 320, [12, 0]) }, { scale: at(start, start + 320, [0.88, 1], Easing.out(Easing.back(2))) }] }]}
+              >
+                <Icon size={15} color={GOLD} strokeWidth={2.4} />
+                <Text style={styles.pillText}>{label}</Text>
+              </Animated.View>
+            );
+          })}
+        </View>
       </Animated.View>
+
+      {/* Bas du rideau : barre or visible quand l'écran se lève. */}
+      <View style={styles.shutterEdge} />
     </Animated.View>
   );
 }
 
-const RING = LOGO + 28;
-
 const styles = StyleSheet.create({
-  overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, backgroundColor: BURGUNDY, overflow: "hidden" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  mark: { width: RING, height: RING, alignItems: "center", justifyContent: "center" },
-  logoClip: { width: LOGO, height: LOGO, overflow: "hidden" },
-  ring: { position: "absolute", width: RING, height: RING, borderRadius: RING / 2, borderWidth: 4, borderColor: GOLD },
-  name: { marginTop: 22, color: "#FFFFFF", fontFamily: "Urbanist_800ExtraBold", fontSize: 40, letterSpacing: -1.2 },
-  tagline: { marginTop: 6, color: "#F6DFE6", fontSize: 15, textAlign: "center" },
-  sheet: { position: "absolute", left: 0, right: 0, top: 0, backgroundColor: CANVAS, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: "hidden" },
-  sheetEdge: { top: 0, height: 20 },
+  overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, alignItems: "center", justifyContent: "center", backgroundColor: BURGUNDY, overflow: "hidden" },
+  band: { position: "absolute", shadowColor: "#2A0510", shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  logoClip: { width: LOGO, height: LOGO, borderRadius: LOGO * 0.22, overflow: "hidden", shadowColor: "#1E0510", shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } },
+  sheen: { position: "absolute", top: -LOGO * 0.3, left: LOGO * 0.35, width: LOGO * 0.28, height: LOGO * 1.6, backgroundColor: "rgba(255,255,255,0.32)" },
+  texts: { position: "absolute", top: "50%", left: 0, right: 0, marginTop: 8, alignItems: "center" },
+  word: { flexDirection: "row" },
+  letter: { color: "#FFFFFF", fontSize: 46, lineHeight: 54, fontFamily: "Urbanist_800ExtraBold", letterSpacing: -0.5 },
+  pills: { flexDirection: "row", gap: 6, marginTop: 16, flexWrap: "wrap", justifyContent: "center", paddingHorizontal: 20 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "#6E0F2C" },
+  pillText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  shutterEdge: { position: "absolute", left: 0, right: 0, bottom: 0, height: 6, backgroundColor: GOLD },
 });
