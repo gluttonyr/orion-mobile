@@ -67,7 +67,7 @@ export default function LoginScreen() {
             </View>
           </View>
           <Text style={styles.title} accessibilityRole="header">Les boutiques d’ici, dans votre poche.</Text>
-          <Text style={styles.copy}>Achetez, vendez ou trouvez une mission. Paiement par Mobile Money.</Text>
+          <Text style={styles.copy}>Achetez, vendez ou trouvez une opportunité. Paiement par Mobile Money.</Text>
           <View style={styles.actions}>
             <Pressable style={styles.primary} onPress={() => setShowForm(true)} accessibilityRole="button"><Text style={styles.primaryText}>Se connecter</Text></Pressable>
             <Link href={registerHref} asChild>

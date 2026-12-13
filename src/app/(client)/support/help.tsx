@@ -47,7 +47,7 @@ export default function HelpScreen() {
             <TextInput value={query} onChangeText={setQuery} placeholder="Paiement, commande, boutique, compte…" placeholderTextColor={ui.muted} style={styles.searchInput} />
           </View>
           <View style={styles.board}>
-            {([["cube-outline", "Suivre ma commande", "Mes achats et leur statut", "/(client)/orders"], ["storefront-outline", "Le grand marché", "Les produits des boutiques d’ici", "/(client)/search"], ["briefcase-outline", "Trouver une mission", "Le tableau des missions", "/(client)/opportunities"]] as const).map(([icon, title, copy, href]) => (
+            {([["cube-outline", "Suivre ma commande", "Mes achats et leur statut", "/(client)/orders"], ["storefront-outline", "Le grand marché", "Les produits des boutiques d’ici", "/(client)/search"], ["briefcase-outline", "Trouver une opportunité", "Le tableau des opportunités", "/(client)/opportunities"]] as const).map(([icon, title, copy, href]) => (
               <TouchableOpacity key={title} style={styles.shortcut} onPress={() => router.push(href as any)}>
                 <View style={styles.shortcutIcon}><Ionicons name={icon} size={20} color={ui.gold} /></View>
                 <View style={{ flex: 1 }}><Text style={styles.shortcutTitle}>{title}</Text><Text style={styles.shortcutCopy}>{copy}</Text></View>

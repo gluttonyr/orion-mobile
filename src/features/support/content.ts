@@ -23,7 +23,7 @@ export type Article = { id: string; title: string; paragraphs: string[] };
 
 export const CONDITIONS: Article[] = [
   { id: "presentation", title: "Présentation et acceptation", paragraphs: [
-    "Orion est une plateforme qui met en relation des acheteurs, des commerçants et des porteurs d’opportunités en Afrique. Elle permet de publier et de consulter des produits, des boutiques et des missions.",
+    "Orion est une plateforme qui met en relation des acheteurs, des commerçants et des porteurs d’opportunités en Afrique. Elle permet de publier et de consulter des produits, des boutiques et des opportunités.",
     "En créant un compte ou en utilisant Orion, tu acceptes les présentes conditions. Si tu n’es pas d’accord, tu ne dois pas utiliser la plateforme.",
   ] },
   { id: "compte", title: "Inscription et compte", paragraphs: [
@@ -46,8 +46,8 @@ export const CONDITIONS: Article[] = [
     "L’offre Standard gratuite permet une boutique et jusqu’à 40 produits. Il est interdit de vendre des produits illégaux, contrefaits, dangereux ou réglementés sans autorisation.",
   ] },
   { id: "opportunites", title: "Opportunités", paragraphs: [
-    "Les missions publiées dans la section Opportunités sont sous la responsabilité de leur auteur. Orion n’est pas l’employeur et ne garantit ni l’obtention d’une mission ni l’exactitude d’une offre.",
-    "La publication d’une mission est payante (500 FCFA). Elle devient visible après confirmation du paiement par FedaPay.",
+    "Les opportunités publiées sur Orion sont sous la responsabilité de leur auteur. Orion n’est pas l’employeur et ne garantit ni l’obtention d’une opportunité ni l’exactitude d’une offre.",
+    "La publication d’une opportunité est payante (500 FCFA). Elle devient visible après confirmation du paiement par FedaPay.",
   ] },
   { id: "interdits", title: "Comportements interdits", paragraphs: [
     "Il est interdit d’utiliser Orion pour tromper ou escroquer d’autres utilisateurs, usurper une identité, publier des contenus illégaux, violents, haineux ou à caractère sexuel, envoyer du spam ou perturber le fonctionnement de la plateforme.",

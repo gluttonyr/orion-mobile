@@ -72,6 +72,7 @@ import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
 import { useToast } from '@/store/toast-store';
 import { pick, ui } from '@/constants/scheme';
 import { GoldBar, MarketTag, Woven } from '@/components/orion/Motifs';
+import { MissionsBoard } from '@/features/opportunities/MissionsBoard';
 import { Pills, PricePill, RoundButton, ScreenTitle, StoryRing } from '@/components/orion/Vitrine';
 import { boutiqueService } from '@/service/boutique.service';
 import type { Boutique } from '@/model/model';
@@ -96,7 +97,7 @@ const photos = {
   shoes: 'https://images.pexels.com/photos/36463718/pexels-photo-36463718.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
 };
 
-type Tab = 'home' | 'marketplace' | 'shorts' | 'live' | 'profile';
+type Tab = 'home' | 'marketplace' | 'shorts' | 'missions' | 'live' | 'profile';
 
 function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -295,7 +296,7 @@ function GuestProfileScreen() {
     <View style={styles.guestCard}>
       <StoryRing label="" icon={<UserRound size={26} color={ui.gold} />} />
       <Text style={styles.guestTitle}>Rejoignez le marché d’ici.</Text>
-      <Text style={styles.guestText}>Un compte suffit pour commander, suivre vos achats, postuler aux missions ou ouvrir votre boutique.</Text>
+      <Text style={styles.guestText}>Un compte suffit pour commander, suivre vos achats, postuler aux opportunités ou ouvrir votre boutique.</Text>
       <Pressable style={styles.bigPrimary} onPress={() => router.push('/login')} accessibilityRole="button"><Text style={styles.bigPrimaryText}>Se connecter</Text></Pressable>
       <Pressable style={styles.bigGold} onPress={() => router.push('/register')} accessibilityRole="button"><Text style={styles.bigGoldText}>Créer un compte</Text></Pressable>
     </View>
@@ -313,7 +314,7 @@ function ProfileScreen({ onTab, onDashboard, onLogout, displayName, isSeller }: 
       <View style={styles.flex}><Text style={styles.profileNameB} numberOfLines={1}>{displayName}</Text><Text style={styles.profileRoleB}>{isSeller ? 'Commerçant Orion' : 'Membre Orion'}</Text></View>
     </View>
     <Pressable style={styles.sellCard} onPress={onDashboard} accessibilityRole="button">
-      <View style={styles.flex}><Text style={styles.sellCardTitle}>{isSeller ? 'Mon étal' : 'Mon espace'}</Text><Text style={styles.sellCardText}>{isSeller ? 'Produits, commandes, gains et messages.' : 'Achats, messages et missions.'}</Text></View>
+      <View style={styles.flex}><Text style={styles.sellCardTitle}>{isSeller ? 'Mon étal' : 'Mon espace'}</Text><Text style={styles.sellCardText}>{isSeller ? 'Produits, commandes, gains et messages.' : 'Achats, messages et opportunités.'}</Text></View>
       <View style={styles.sellCardButton}><ArrowRight size={18} color={ui.onGold} /></View>
     </Pressable>
     <Text style={styles.groupLabel}>Raccourcis</Text>
@@ -408,10 +409,10 @@ export default function Index() {
   }
 
   const displayName = user ? ([user.prenom, user.nom].filter(Boolean).join(' ') || user.email || 'Membre Orion') : '';
-  const screen = tab === 'home' ? <HomeScreen onTab={setTab} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} onOpenProfile={() => setTab('profile')} onOpenOpportunities={() => router.push('/(client)/opportunities')} onViewOpportunity={(id) => router.push(`/(client)/opportunities/${id}` as any)} onOpenMessages={() => !user ? router.push('/login') : user.role === 'COMMERCANT' ? openDashboard('messages') : router.push('/(client)/messages')} onOpenWallet={() => user?.role === 'COMMERCANT' ? openDashboard() : Alert.alert('Espace commerçant', 'Cette section est réservée aux comptes commerçants.')} /> : tab === 'shorts' ? <ShortsScreen refreshKey={shortRefreshKey} onCreate={() => { void openClip(); }} /> : tab === 'live' ? <LiveCenterScreen onCreateClip={openClip} onOpenProfile={() => setTab('profile')} /> : tab === 'marketplace' ? <MarketplaceScreen /> : !user ? <GuestProfileScreen /> : <ProfileScreen onTab={setTab} onDashboard={openDashboard} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} />;
+  const screen = tab === 'home' ? <HomeScreen onTab={setTab} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} onOpenProfile={() => setTab('profile')} onOpenOpportunities={() => setTab('missions')} onViewOpportunity={(id) => router.push(`/(client)/opportunities/${id}` as any)} onOpenMessages={() => !user ? router.push('/login') : user.role === 'COMMERCANT' ? openDashboard('messages') : router.push('/(client)/messages')} onOpenWallet={() => user?.role === 'COMMERCANT' ? openDashboard() : Alert.alert('Espace commerçant', 'Cette section est réservée aux comptes commerçants.')} /> : tab === 'shorts' ? <ShortsScreen refreshKey={shortRefreshKey} onCreate={() => { void openClip(); }} /> : tab === 'live' ? <LiveCenterScreen onCreateClip={openClip} onOpenProfile={() => setTab('profile')} /> : tab === 'marketplace' ? <MarketplaceScreen /> : tab === 'missions' ? <MissionsBoard embedded /> : !user ? <GuestProfileScreen /> : <ProfileScreen onTab={setTab} onDashboard={openDashboard} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} displayName={displayName} isSeller={user?.role === 'COMMERCANT'} />;
   return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={[styles.app, dark && darkStyles.canvas, { maxWidth: contentWidth }]}>{screen}<View style={styles.floatingNav}>{(() => {
-  const tabs: { key: Tab | 'missions'; label: string; icon: typeof Home }[] = [{ key: 'home', label: 'Accueil', icon: Home }, { key: 'marketplace', label: 'Marché', icon: LayoutGrid }, { key: 'shorts', label: 'Shorts', icon: CirclePlay }, { key: 'missions', label: 'Missions', icon: Briefcase }, { key: 'profile', label: 'Profil', icon: UserRound }];
-  const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={[styles.floatingItem, active && styles.floatingItemActive]} onPress={() => item.key === 'missions' ? router.push('/(client)/opportunities' as any) : setTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }} android_ripple={null}><Icon size={20} color={active ? ui.onGold : '#F6DFE6'} strokeWidth={active ? 2.4 : 1.9} />{active ? <Text style={styles.floatingLabel} numberOfLines={1}>{item.label}</Text> : null}</Pressable>; };
+  const tabs: { key: Tab; label: string; icon: typeof Home }[] = [{ key: 'home', label: 'Accueil', icon: Home }, { key: 'marketplace', label: 'Marché', icon: LayoutGrid }, { key: 'shorts', label: 'Shorts', icon: CirclePlay }, { key: 'missions', label: 'Opportunités', icon: Briefcase }, { key: 'profile', label: 'Profil', icon: UserRound }];
+  const renderTab = (item: (typeof tabs)[number]) => { const Icon = item.icon; const active = tab === item.key; return <Pressable key={item.key} style={[styles.floatingItem, active && styles.floatingItemActive]} onPress={() => setTab(item.key)} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: active }} android_ripple={null}><Icon size={20} color={active ? ui.onGold : '#F6DFE6'} strokeWidth={active ? 2.4 : 1.9} />{active ? <Text style={styles.floatingLabel} numberOfLines={1}>{item.label}</Text> : null}</Pressable>; };
   return <>{tabs.map(renderTab)}</>;
 })()}</View></View><ShortComposer visible={clipVisible} asset={shortAsset} onClose={closeComposer} onPublished={onShortPublished} onChooseAnother={openClip} /></SafeAreaView>;
 }

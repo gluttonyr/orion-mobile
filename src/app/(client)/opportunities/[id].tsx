@@ -83,7 +83,7 @@ export default function OpportunityDetailScreen() {
 
         {/* Bandeau tissé : type, titre, ville et paie sur étiquette, comme sur le site */}
         <Woven style={styles.hero}>
-          <Text style={styles.heroType}>{opp.type ?? "Mission"}</Text>
+          <Text style={styles.heroType}>{opp.type ?? "Opportunité"}</Text>
           <Text style={styles.heroTitle}>{opp.titre}</Text>
           <GoldBar />
           {opp.localisation ? (
@@ -96,7 +96,7 @@ export default function OpportunityDetailScreen() {
         </Woven>
 
         <Card style={styles.card}>
-          <Text style={styles.cardTitle}>Détails de la mission</Text>
+          <Text style={styles.cardTitle}>Détails de l’opportunité</Text>
           <Text style={styles.desc}>{opp.description ?? opp.descriptionCourte ?? "Aucune description."}</Text>
 
           <View style={styles.detailsList}>
@@ -140,7 +140,7 @@ export default function OpportunityDetailScreen() {
 
         <Card style={styles.card}>
           <Text style={styles.cardTitle}>Comment ça se passe</Text>
-          {["Vous postulez : votre profil part chez le commerçant.", "Vous échangez avec lui dans votre messagerie Orion.", "Vous fixez ensemble le début de la mission."].map((step, index) => (
+          {["Vous postulez : votre profil part chez le commerçant.", "Vous échangez avec lui dans votre messagerie Orion.", "Vous fixez ensemble la date de début."].map((step, index) => (
             <View key={step} style={styles.step}><View style={styles.stepNumber}><Text style={styles.stepNumberText}>{index + 1}</Text></View><Text style={styles.stepText}>{step}</Text></View>
           ))}
         </Card>

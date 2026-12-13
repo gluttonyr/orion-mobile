@@ -167,7 +167,7 @@ export default function CheckoutScreen() {
           <Card style={styles.card}>
             <Text style={styles.resultTitle}>{success ? 'Paiement confirmé' : pending ? 'Confirmation en attente' : 'Paiement non confirmé'}</Text>
             <Text style={styles.muted}>
-              {params.purpose === 'mission' ? (success ? 'FedaPay a confirmé les frais. Ta mission est maintenant publiée.' : pending ? 'La confirmation des frais est en attente. Relance la vérification dans quelques instants.' : 'Le paiement a échoué ou a été annulé. Ta mission reste en brouillon.') : (success ? 'FedaPay a confirmé ta commande. Tu peux la retrouver dans Mes achats.' : pending ? 'Le statut n’est pas encore définitif. Tu peux reprendre le paiement ou relancer la vérification.' : 'Le paiement a échoué ou a été annulé. Ton panier est conservé pour réessayer.')}
+              {params.purpose === 'mission' ? (success ? 'FedaPay a confirmé les frais. Ton opportunité est maintenant publiée.' : pending ? 'La confirmation des frais est en attente. Relance la vérification dans quelques instants.' : 'Le paiement a échoué ou a été annulé. Ton opportunité reste en brouillon.') : (success ? 'FedaPay a confirmé ta commande. Tu peux la retrouver dans Mes achats.' : pending ? 'Le statut n’est pas encore définitif. Tu peux reprendre le paiement ou relancer la vérification.' : 'Le paiement a échoué ou a été annulé. Ton panier est conservé pour réessayer.')}
             </Text>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             {pending && paymentUrl ? <Button title="Reprendre le paiement FedaPay" onPress={() => void reopenPayment()} disabled={busy} fullWidth /> : null}

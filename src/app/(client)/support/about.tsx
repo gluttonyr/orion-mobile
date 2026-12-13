@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/OrionText';
 const PILLARS = [
   { title: "Découvrir et acheter", copy: "Parcourir les produits des boutiques et soutenir les commerces qui font vivre leurs quartiers.", icon: ShoppingBag },
   { title: "Développer son activité", copy: "Créer sa boutique en ligne, présenter ses produits et gérer ses ventes depuis un espace dédié.", icon: Store },
-  { title: "Saisir des opportunités", copy: "Publier ou rejoindre des missions, entrer en contact et transformer une intention en collaboration.", icon: BriefcaseBusiness },
+  { title: "Saisir des opportunités", copy: "Publier ou rejoindre des opportunités, entrer en contact et transformer une intention en collaboration.", icon: BriefcaseBusiness },
 ];
 
 const COMMITMENTS = [

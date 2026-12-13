@@ -57,7 +57,7 @@ export function toDesignOpportunity(value: Mission): Opportunity {
   return {
     id: String(value.id),
     title: value.titre ?? 'Opportunité',
-    type: value.type ?? 'Mission',
+    type: value.type ?? 'Opportunité',
     location: value.localisation ?? '',
     budget: formatFcfa(Number(value.montant ?? 0)),
     candidates: value.candidatures?.length ?? 0,

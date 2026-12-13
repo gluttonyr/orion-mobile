@@ -60,10 +60,10 @@ export function OpportunitiesScreen({ onOpenMessages }: { onOpenMessages?: () =>
         if (attempt < 11) await new Promise((resolve) => setTimeout(resolve, 2000));
       }
       await loadMissions();
-      if (confirmed) showToast('Mission publiée : le paiement FedaPay est confirmé.');
-      else showToast('Paiement en attente : la mission reste en brouillon.', 'info');
+      if (confirmed) showToast('Opportunité publiée : le paiement FedaPay est confirmé.');
+      else showToast('Paiement en attente : l’opportunité reste en brouillon.', 'info');
     } catch (e: any) {
-      Alert.alert('Publication non confirmée', e?.response?.data?.message || e?.message || 'La mission reste en brouillon. Réessaie depuis son détail.');
+      Alert.alert('Publication non confirmée', e?.response?.data?.message || e?.message || 'L’opportunité reste en brouillon. Réessaie depuis son détail.');
     } finally {
       setPublishingMissionId(null);
     }
@@ -212,15 +212,15 @@ function OpportunityFormModal({
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
             <FormField label="Titre" value={title} onChangeText={setTitle} placeholder="Ex. Photographe produit pour..." />
             {typesLoading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 10 }} /> : types.length ? (
-              <FormSelect label="Type de mission" value={type} options={types} onSelect={setType} />
-            ) : <Text style={styles.error}>Aucun type de mission disponible pour le moment.</Text>}
+              <FormSelect label="Type d’opportunité" value={type} options={types} onSelect={setType} />
+            ) : <Text style={styles.error}>Aucun type d’opportunité disponible pour le moment.</Text>}
             <FormField label="Localisation" value={location} onChangeText={setLocation} placeholder="Ville · À distance" />
             <FormField label="Montant / rémunération (FCFA)" value={montant} onChangeText={setMontant} placeholder="Ex. 250000" keyboardType="numeric" />
             <FormSelect label="Fréquence de rémunération" value={FREQUENCIES.find((item) => item.value === frequency)?.label ?? FREQUENCIES[0].label} options={FREQUENCIES.map((item) => item.label)} onSelect={(label) => setFrequency(FREQUENCIES.find((item) => item.label === label)?.value ?? TypePaiement.FIXE)} />
-            <FormField label="Durée de la mission (mois)" value={duration} onChangeText={setDuration} placeholder="Ex. 2" keyboardType="numeric" />
+            <FormField label="Durée de l’opportunité (mois)" value={duration} onChangeText={setDuration} placeholder="Ex. 2" keyboardType="numeric" />
             <FormField label="Description" value={description} onChangeText={setDescription} placeholder="Quel est le contexte, le besoin et le résultat attendu ?" multiline />
             <FormField label="Prérequis (facultatif)" value={requis} onChangeText={setRequis} placeholder="Un prérequis par ligne" multiline />
-            {!opp ? <Text style={styles.detailPosted}>La mission sera créée en brouillon et publiée seulement après confirmation des frais FedaPay de 500 FCFA.</Text> : null}
+            {!opp ? <Text style={styles.detailPosted}>L’opportunité sera créée en brouillon et publiée seulement après confirmation des frais FedaPay de 500 FCFA.</Text> : null}
             <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving || typesLoading || !types.length}>
               {saving ? <ActivityIndicator color="white" /> : <Text style={styles.saveBtnText}>{opp ? 'Enregistrer' : 'Créer et payer 500 FCFA'}</Text>}
             </Pressable>
