@@ -14,7 +14,6 @@ import { formatCurrency } from '@/lib/format';
 import { useCart } from '@/store/cart-store';
 import { checkFedaPayPayment, initFedaPayPayment } from '@/service/paiement.service';
 import { Text } from '@/components/ui/OrionText';
-import { GoldBar, Woven } from '@/components/orion/Motifs';
 
 type PaymentResult = 'SUCCESS' | 'FAILED' | 'PENDING' | null;
 
@@ -182,13 +181,8 @@ export default function CheckoutScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <AppHeader variant="back" title="Finaliser la commande" />
+      <AppHeader variant="back" title="Finaliser la commande" subtitle="Indique où livrer ta commande, puis paie par Mobile Money." />
       <ScrollView contentContainerStyle={styles.content}>
-        <Woven style={styles.hero}>
-          <Text style={styles.heroTitle}>Finaliser votre commande</Text>
-          <GoldBar />
-          <Text style={styles.heroCopy}>Tes coordonnées viennent de ton compte Orion. Indique où livrer ta commande, puis paie par Mobile Money.</Text>
-        </Woven>
         <Card style={styles.card}>
           <ProfileLine label="Nom" value={`${user.prenom} ${user.nom}`} />
           <ProfileLine label="E-mail" value={user.email} />

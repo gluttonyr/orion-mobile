@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { BottomTabInset, Palette, Shadows, Spacing, Typography } from "@/constants/theme";
 import { Avatar, Button, Card } from "@/components/ui";
 import { Text } from '@/components/ui/OrionText';
-import { Woven } from '@/components/orion/Motifs';
+import { ui } from '@/constants/scheme';
 
 export default function AccountScreen() {
   const router = useRouter();
@@ -38,11 +38,13 @@ export default function AccountScreen() {
     <SafeAreaView style={styles.flex} edges={["top"]}>
       <AppHeader variant="public" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: BottomTabInset }}>
-        <Woven style={styles.profileHero}>
-          <Avatar initials={initials} size={72} ring />
-          <Text style={styles.name}>{user?.prenom} {user?.nom}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
-        </Woven>
+        <View style={styles.profileHero}>
+          <Avatar initials={initials} size={64} ring />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.name} numberOfLines={1}>{user?.prenom} {user?.nom}</Text>
+            <Text style={styles.email} numberOfLines={1}>{user?.email}</Text>
+          </View>
+        </View>
 
         <Card style={styles.menu} padded={false}>
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/account/profile")}>
@@ -99,10 +101,10 @@ const styles = StyleSheet.create({
   authTitle: { fontSize: Typography.h2.fontSize, fontWeight: "800", color: Palette.text, marginTop: Spacing.five, marginBottom: Spacing.two, textAlign: "center" },
   authSubtitle: { fontSize: 14, color: Palette.textSecondary, textAlign: "center", marginBottom: Spacing.six },
   authBtn: { marginBottom: Spacing.three },
-  profileHero: { alignItems: "center", margin: Spacing.four, borderRadius: 24, paddingHorizontal: Spacing.six, paddingTop: Spacing.six, paddingBottom: Spacing.eight },
-  name: { fontSize: 24, fontWeight: "800", color: "#FFFFFF", marginTop: Spacing.three },
-  email: { fontSize: 14, color: "#F6DFE6", marginTop: 4 },
-  menu: { margin: Spacing.four, overflow: "hidden" },
+  profileHero: { flexDirection: "row", alignItems: "center", gap: 14, marginHorizontal: 20, marginTop: 8 },
+  name: { fontSize: 22, fontWeight: "800", color: ui.ink },
+  email: { fontSize: 14, color: ui.muted, marginTop: 2 },
+  menu: { marginHorizontal: 20, marginTop: 20, overflow: "hidden", borderRadius: 20 },
   menuItem: { flexDirection: "row", alignItems: "center", gap: Spacing.three, paddingHorizontal: Spacing.four, paddingVertical: Spacing.four, borderBottomWidth: 1, borderBottomColor: Palette.border },
   lastMenuItem: { borderBottomWidth: 0 },
   sellerItem: { backgroundColor: Palette.secondary[50] },

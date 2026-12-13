@@ -75,7 +75,7 @@ export default function SellerProductsScreen() {
         {/* Stats */}
         <View style={styles.statsRow}>
           <StatTile icon="cube-outline" label="Total" value={filtered.length.toString()} tone="primary" style={styles.statTile} />
-          <StatTile icon="trending-up-outline" label="Valeur stock" value={formatCurrency(totalValue)} tone="secondary" style={styles.statTile} />
+          <StatTile icon="trending-up-outline" label="Valeur stock" value={totalValue >= 1_000_000 ? `${(totalValue / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} M FCFA` : formatCurrency(totalValue)} tone="secondary" style={[styles.statTile, styles.statTileWide]} />
           <StatTile icon="alert-circle-outline" label="Stock faible" value={lowStock.toString()} tone="warning" style={styles.statTile} />
         </View>
 
@@ -158,6 +158,7 @@ const styles = StyleSheet.create({
   countLabel: { fontSize: 12, color: Palette.textSecondary, marginTop: 2 },
   statsRow: { flexDirection: "row", gap: Spacing.three, paddingHorizontal: Spacing.four, marginBottom: Spacing.four },
   statTile: { flex: 1 },
+  statTileWide: { flex: 2 },
   searchBox: {
     flexDirection: "row", alignItems: "center", gap: Spacing.two,
     backgroundColor: Palette.surface, marginHorizontal: Spacing.four, marginBottom: Spacing.four,

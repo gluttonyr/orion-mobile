@@ -40,7 +40,7 @@ export function AppHeader(props: AppHeaderProps) {
             </TouchableOpacity>
           ) : null}
         </View>
-        <Text style={styles.title} numberOfLines={2} accessibilityRole="header">{title}</Text>
+        {title ? <Text style={styles.title} numberOfLines={2} accessibilityRole="header">{title}</Text> : null}
         {subtitle ? <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text> : null}
       </View>
     );
