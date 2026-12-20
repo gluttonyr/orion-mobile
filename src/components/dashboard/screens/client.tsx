@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, CheckCircle2, ChevronRight, Clock3, MessageCircle, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-react-native';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useMemo, useState } from 'react';
 import { buildClientDashboardStats } from '@/features/orders/client-stats';
 import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
@@ -13,6 +13,7 @@ import { colors, radius, spacing } from '../theme';
 import { ordersApi } from '@/features/orders/api';
 import { Text } from '@/components/ui/OrionText';
 import { Woven } from '@/components/orion/Motifs';
+import { useMyDeliveries, type CustomerDelivery } from '@/features/livreur/customer';
 
 export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: DashboardScreen) => void }) {
   const { user } = useAuth();
@@ -76,15 +77,50 @@ export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: Dashb
 }
 
 export function ClientOrdersScreen() {
-  const { orders, loading, error, refresh } = useMyOrders();
+  const { orders, loading, error, refresh: refreshOrders } = useMyOrders();
+  const { deliveries, refresh: refreshDeliveries } = useMyDeliveries();
+  const refresh = () => { refreshOrders(); refreshDeliveries(); };
   return <View style={styles.container}>
     <View style={styles.pageHeading}><Text style={styles.sectionTitle}>Mes commandes</Text><Text style={styles.pageCopy}>Les achats liés à votre compte Orion.</Text></View>
     {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 24 }} /> : error ? <Text style={styles.error}>{error}</Text> : orders.length === 0 ? <Text style={styles.empty}>Aucune commande pour le moment. Vos achats confirmés apparaîtront ici.</Text> : orders.map((order, index) => <View key={order.id ?? index} style={styles.orderCard}>
       <View style={styles.orderHeader}><View style={styles.orderIcon}><ShoppingBag size={18} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle}>{order.reference || `Commande #${order.id ?? index + 1}`}</Text><Text style={styles.rowMeta}>{order.date_achat ? new Date(order.date_achat).toLocaleDateString('fr-FR') : 'Date non renseignée'}</Text></View><Text style={styles.orderTotal}>{formatFcfa(Number(order.prix_total ?? 0))}</Text></View>
       <View style={styles.orderProducts}>{(order.produits ?? []).map((product) => <Text key={product.id} style={styles.rowMeta}>• {product.nom}</Text>)}</View>
       <Text style={styles.orderStatus}>{order.statut ?? 'En traitement'}</Text>
-      {(order.remises ?? []).map((remise) => <View key={remise.id} style={styles.handoverBox}><Text style={styles.rowTitle}>{remise.articles.map((item) => `${item.nom} × ${item.quantite}`).join(', ')}</Text><Text style={styles.rowMeta}>{formatFcfa(remise.montant)} · {remise.statut === 'bloquee' ? 'Fonds bloqués' : remise.statut === 'liberee' ? 'Remise confirmée' : 'Remboursée'}</Text>{remise.statut === 'bloquee' ? <ClientHandoverScan venteId={Number(order.id)} onConfirmed={refresh} /> : null}</View>)}
+      {deliveries.some((delivery) => delivery.venteId === Number(order.id))
+        ? <DeliveryBox delivery={deliveries.find((delivery) => delivery.venteId === Number(order.id))!} onRefresh={refresh} />
+        : (order.remises ?? []).map((remise) => <View key={remise.id} style={styles.handoverBox}><Text style={styles.rowTitle}>{remise.articles.map((item) => `${item.nom} × ${item.quantite}`).join(', ')}</Text><Text style={styles.rowMeta}>{formatFcfa(remise.montant)} · {remise.statut === 'bloquee' ? 'Fonds bloqués' : remise.statut === 'liberee' ? 'Remise confirmée' : 'Remboursée'}</Text>{remise.statut === 'bloquee' ? <ClientHandoverScan venteId={Number(order.id)} onConfirmed={refresh} /> : null}</View>)}
     </View>)}
+  </View>;
+}
+
+const DELIVERY_STEPS: { statut: CustomerDelivery['statut']; label: string }[] = [
+  { statut: 'a_attribuer', label: 'Commande reçue' },
+  { statut: 'attribuee', label: 'Livreur choisi' },
+  { statut: 'recuperee', label: 'Colis récupéré' },
+  { statut: 'en_route', label: 'En route' },
+  { statut: 'livree', label: 'Livrée' },
+];
+
+/** Suivi de la livraison et code de remise : le client le montre, le livreur le scanne. */
+function DeliveryBox({ delivery, onRefresh }: { delivery: CustomerDelivery; onRefresh: () => void }) {
+  const reached = DELIVERY_STEPS.findIndex((step) => step.statut === delivery.statut);
+  const current = DELIVERY_STEPS[reached]?.label ?? 'En préparation';
+  return <View style={styles.handoverBox}>
+    <View style={styles.deliveryHead}>
+      <Text style={styles.rowTitle}>Livraison · {current}</Text>
+      {delivery.statut !== 'livree' ? <Pressable onPress={onRefresh} hitSlop={8} accessibilityRole="button"><Text style={styles.deliveryLink}>Actualiser</Text></Pressable> : null}
+    </View>
+    <View style={styles.deliverySteps}>{DELIVERY_STEPS.map((step, index) => <View key={step.statut} style={[styles.deliveryStep, index <= reached && styles.deliveryStepOn]} />)}</View>
+    {delivery.livreur ? <Text style={styles.rowMeta}>Livreur : {delivery.livreur.nom}{delivery.service ? ` · ${delivery.service.nom}` : ''}</Text>
+      : <Text style={styles.rowMeta}>Un service de livraison va prendre votre commande en charge.</Text>}
+    {delivery.livreur?.telephone && delivery.statut !== 'livree' ? <Pressable onPress={() => void Linking.openURL(`tel:${delivery.livreur!.telephone!.replace(/\s/g, '')}`).catch(() => undefined)} accessibilityRole="button"><Text style={styles.deliveryLink}>Appeler le livreur · {delivery.livreur.telephone}</Text></Pressable> : null}
+    {delivery.codeRemise ? <View style={styles.codeCard}>
+      <Text style={styles.codeTitle}>Votre code de remise</Text>
+      <Text style={styles.codeHelp}>À l’arrivée du livreur, montrez-lui ce QR. Ne le donnez qu’une fois le colis entre vos mains.</Text>
+      {delivery.qrDataUrl ? <Image source={{ uri: delivery.qrDataUrl }} style={styles.codeQr} accessibilityLabel="QR de remise de la commande" /> : null}
+      <Text style={styles.codeDigits} accessibilityLabel={`Code ${delivery.codeRemise.split('').join(' ')}`}>{delivery.codeRemise.slice(0, 3)} {delivery.codeRemise.slice(3)}</Text>
+    </View> : null}
+    {delivery.statut === 'livree' ? <View style={styles.deliveredRow}><CheckCircle2 size={16} color="#1F7041" /><Text style={styles.deliveredText}>Livrée{delivery.dates.livree ? ` le ${new Date(delivery.dates.livree).toLocaleDateString('fr-FR')}` : ''}</Text></View> : null}
   </View>;
 }
 
@@ -211,6 +247,18 @@ const styles = StyleSheet.create({
   orderStatus: { color: colors.burgundy, backgroundColor: colors.burgundySoft, alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, fontSize: 9, fontWeight: '800' },
   applicationDetails: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9 },
   error: { color: '#A23B42', backgroundColor: '#F3E1E7', padding: 12, borderRadius: 10, fontSize: 12 },
+  deliveryHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  deliveryLink: { color: colors.burgundy, fontSize: 13, fontWeight: '800' },
+  deliverySteps: { flexDirection: 'row', gap: 4 },
+  deliveryStep: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line },
+  deliveryStepOn: { backgroundColor: colors.burgundy },
+  codeCard: { alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 2, borderColor: colors.gold, backgroundColor: '#FFFFFF', padding: 14, marginTop: 4 },
+  codeTitle: { color: colors.burgundy, fontSize: 15, fontWeight: '800' },
+  codeHelp: { color: '#5B4A50', fontSize: 12.5, lineHeight: 17, textAlign: 'center' },
+  codeQr: { width: 200, height: 200 },
+  codeDigits: { color: '#1E1418', fontSize: 30, fontWeight: '800', letterSpacing: 6 },
+  deliveredRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  deliveredText: { color: '#1F7041', fontSize: 13, fontWeight: '800' },
   handoverBox: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, marginTop: 10, gap: 8 },
   scanActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   scanButton: { backgroundColor: colors.burgundy, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11 },

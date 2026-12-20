@@ -8,6 +8,7 @@ import { Woven } from "@/components/orion/Motifs";
 import { ui } from "@/constants/scheme";
 import { useAuth } from "@/features/auth/hooks";
 import { useToast } from "@/store/toast-store";
+import { HandoverModal } from "@/features/livreur/HandoverModal";
 import { NEXT_STEP, courierApi, errorMessage, type Course, type CourierProfile } from "@/features/livreur/api";
 
 const STATUS: Record<Course["statut"], { label: string; tone: "gold" | "brand" | "blue" | "green" }> = {
@@ -50,6 +51,7 @@ export default function CourierHome() {
   const [busy, setBusy] = useState<number | null>(null);
   const [savingAvailability, setSavingAvailability] = useState(false);
   const known = useRef<Set<number> | null>(null);
+  const [handing, setHanding] = useState<Course | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -117,6 +119,12 @@ export default function CourierHome() {
     });
   };
 
+  const delivered = (updated: Course) => {
+    setHanding(null);
+    setCourses((items) => items?.map((item) => item.id === updated.id ? updated : item) ?? items);
+    showToast(`Commande ${updated.commande.reference} livrée. Bravo !`);
+  };
+
   const confirmLogout = () => confirm("Se déconnecter ?", "Vous ne recevrez plus vos courses sur ce téléphone.", "Se déconnecter", () => { void logout(); }, true);
 
   const active = courses?.filter((course) => course.statut !== "livree") ?? [];
@@ -148,7 +156,7 @@ export default function CourierHome() {
 
       {courses ? <>
         <Text style={styles.section}>Mes courses {active.length ? `(${active.length})` : ""}</Text>
-        {active.length ? active.map((course) => <CourseCard key={course.id} course={course} busy={busy === course.id} onAdvance={() => advance(course)} />)
+        {active.length ? active.map((course) => <CourseCard key={course.id} course={course} busy={busy === course.id} onAdvance={() => advance(course)} onHandOver={() => setHanding(course)} />)
           : <View style={styles.empty}><PackageCheck size={26} color={ui.brand} /><Text style={styles.emptyTitle}>Aucune course pour l’instant</Text><Text style={styles.emptyText}>Restez disponible : dès que votre gestionnaire vous attribue une commande, elle apparaît ici. Tirez vers le bas pour actualiser.</Text></View>}
 
         {done.length ? <>
@@ -160,10 +168,11 @@ export default function CourierHome() {
         </> : null}
       </> : null}
     </ScrollView>
+    <HandoverModal course={handing} onClose={() => setHanding(null)} onDelivered={delivered} />
   </SafeAreaView>;
 }
 
-function CourseCard({ course, busy, onAdvance }: { course: Course; busy: boolean; onAdvance: () => void }) {
+function CourseCard({ course, busy, onAdvance, onHandOver }: { course: Course; busy: boolean; onAdvance: () => void; onHandOver: () => void }) {
   const status = STATUS[course.statut];
   const next = NEXT_STEP[course.statut];
   const pickupFirst = course.statut === "attribuee";
@@ -197,7 +206,10 @@ function CourseCard({ course, busy, onAdvance }: { course: Course; busy: boolean
 
     {next ? <Pressable onPress={onAdvance} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.actionPressed, busy && styles.actionBusy]}>
       {busy ? <ActivityIndicator color={ui.onBrand} /> : <Text style={styles.actionText}>{next.label}</Text>}
-    </Pressable> : <View style={styles.qrHint}><QrCode size={18} color={ui.onGold} /><Text style={styles.qrText}>À l’arrivée, la remise se confirme avec le code QR du client.</Text></View>}
+    </Pressable> : <Pressable onPress={onHandOver} accessibilityRole="button" style={({ pressed }) => [styles.handover, pressed && styles.actionPressed]}>
+      <QrCode size={20} color={ui.onGold} /><Text style={styles.handoverText}>Scanner le code du client</Text>
+    </Pressable>}
+    {course.statut === "recuperee" ? <Pressable onPress={onHandOver} accessibilityRole="button" style={styles.linkRow}><QrCode size={14} color={ui.brand} /><Text style={styles.link}>Déjà chez le client ? Scanner son code</Text></Pressable> : null}
     {course.dates.attribuee ? <Text style={styles.footnote}>Attribuée le {time(course.dates.attribuee)}{course.frais ? ` · Frais ${money(course.frais)}` : ""}</Text> : null}
   </View>;
 }
@@ -250,8 +262,8 @@ const styles = StyleSheet.create({
   actionPressed: { transform: [{ scale: 0.98 }], backgroundColor: ui.brandDark },
   actionBusy: { opacity: 0.7 },
   actionText: { color: ui.onBrand, fontSize: 16, fontWeight: "800" },
-  qrHint: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, backgroundColor: ui.gold, padding: 12 },
-  qrText: { flex: 1, color: ui.onGold, fontSize: 13.5, fontWeight: "700" },
+  handover: { minHeight: 54, borderRadius: 16, backgroundColor: ui.gold, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 16 },
+  handoverText: { color: ui.onGold, fontSize: 16, fontWeight: "800" },
   footnote: { color: ui.muted, fontSize: 12 },
   doneRow: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.line, padding: 12 },
   doneRef: { color: ui.ink, fontSize: 14, fontWeight: "700" },
