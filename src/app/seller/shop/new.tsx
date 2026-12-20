@@ -3,7 +3,8 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Switch, Alert, A
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import * as Location from "expo-location";
+import { MapPointPicker } from "@/components/map/MapPointPicker";
+import type { MapPoint } from "@/components/map/types";
 import { useStore } from "@/features/seller/boutique-context";
 import { boutiqueService } from "@/service/boutique.service";
 import { boutiqueCategorieService, type BoutiqueCategorie } from "@/service/boutique-categorie.service";
@@ -26,8 +27,8 @@ export default function ShopFormScreen() {
   const [nom, setNom] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
-  const [location, setLocation] = useState("");
   const [address, setAddress] = useState("");
+  const [point, setPoint] = useState<MapPoint | null>(null);
   const [active, setActive] = useState(true);
   const [logoUri, setLogoUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,8 +55,8 @@ export default function ShopFormScreen() {
       setNom(existingStore.nom ?? "");
       setDescription(existingStore.description ?? "");
       setCategory(existingStore.category ?? "");
-      setLocation(existingStore.location ?? "");
       setAddress(existingStore.address ?? "");
+      if (existingStore.latitude != null && existingStore.longitude != null) setPoint({ latitude: existingStore.latitude, longitude: existingStore.longitude });
       setActive(existingStore.active ?? true);
       if (existingStore.logo) setLogoUri(existingStore.logo);
     }
@@ -77,6 +78,7 @@ export default function ShopFormScreen() {
     if (!nom.trim()) { Alert.alert("Erreur", "Le nom est requis."); return; }
     if (!category) { Alert.alert("Erreur", "Sélectionnez une catégorie."); return; }
     if (!address.trim()) { Alert.alert("Erreur", "L’adresse est requise."); return; }
+    if (!point) { Alert.alert("Emplacement requis", "Placez votre boutique sur la carte : les livreurs partent de ce point."); return; }
 
     setLoading(true);
     try {
@@ -84,7 +86,9 @@ export default function ShopFormScreen() {
       fd.append("nom", nom);
       fd.append("description", description);
       fd.append("category", category);
-      fd.append("location", location);
+      fd.append("location", `https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}`);
+      fd.append("latitude", String(point.latitude));
+      fd.append("longitude", String(point.longitude));
       fd.append("address", address);
       fd.append("active", String(active));
 
@@ -111,17 +115,6 @@ export default function ShopFormScreen() {
       Alert.alert("Erreur", "Une erreur est survenue. Veuillez réessayer.");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const capturePosition = async () => {
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) { Alert.alert("Autorisation requise", "Autorisez l’accès à votre position pour la renseigner."); return; }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setLocation(`https://www.google.com/maps?q=${position.coords.latitude},${position.coords.longitude}`);
-    } catch {
-      Alert.alert("Position indisponible", "Collez un lien Google Maps ou réessayez.");
     }
   };
 
@@ -205,18 +198,8 @@ export default function ShopFormScreen() {
           </View>
 
           <View style={styles.field}>
-            <Input
-              label="Localisation (facultative)"
-              value={location}
-              onChangeText={setLocation}
-              placeholder="Collez un lien Google Maps"
-              autoCapitalize="none"
-              keyboardType="url"
-            />
-            <TouchableOpacity style={styles.locationButton} onPress={capturePosition}>
-              <Ionicons name="navigate-outline" size={16} color={Palette.primary[500]} />
-              <Text style={styles.locationButtonText}>Utiliser ma position actuelle</Text>
-            </TouchableOpacity>
+            <Text style={styles.switchLabel}>Emplacement exact de la boutique *</Text>
+            <MapPointPicker value={point} onChange={setPoint} hint="Les livreurs viendront chercher les commandes à ce point. Il sert aussi à calculer le prix de livraison." />
           </View>
 
           {/* Statut actif */}

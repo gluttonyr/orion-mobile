@@ -253,6 +253,9 @@ export interface Boutique {
   description?: string;
   category?: string;
   location?: string;
+  /** Point exact sur la carte (départ des livreurs, prix de livraison). */
+  latitude?: number | null;
+  longitude?: number | null;
   address?: string;
   logo?: string;
   active: boolean;

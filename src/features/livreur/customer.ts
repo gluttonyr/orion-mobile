@@ -25,3 +25,11 @@ export function useMyDeliveries() {
   useEffect(() => { refresh(); }, [refresh]);
   return { deliveries, refresh };
 }
+
+/** Prix d'une livraison avant paiement (le serveur le recalcule au paiement). */
+export type DeliveryQuote = { distanceKm: number; nuit: boolean; fraisService: number; fraisOrion: number; total: number; grilleProvisoire: boolean };
+
+export async function getDeliveryQuote(produitIds: number[], point: { latitude: number; longitude: number }) {
+  const { data } = await api.post<DeliveryQuote>("/devis", { produitIds, ...point });
+  return data;
+}

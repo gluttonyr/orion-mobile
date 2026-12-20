@@ -6,7 +6,10 @@ export interface InitFedaPayPaymentInput {
   produitIds: number[];
   quantites: number[];
   platform: 'mobile';
-  adresseLivraison: string;
+  adresseLivraison?: string;
+  modeLivraison?: 'retrait' | 'livraison';
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface FedaPayPaymentState {
