@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CheckCircle2, ChevronRight, Clock3, MessageCircle, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-react-native';
+import { BriefcaseBusiness, CheckCircle2, ChevronRight, Clock3, MapPin, MessageCircle, Navigation, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-react-native';
 import { ActivityIndicator, Image, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useMemo, useState } from 'react';
 import { buildClientDashboardStats } from '@/features/orders/client-stats';
@@ -85,10 +85,10 @@ export function ClientOrdersScreen() {
     {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 24 }} /> : error ? <Text style={styles.error}>{error}</Text> : orders.length === 0 ? <Text style={styles.empty}>Aucune commande pour le moment. Vos achats confirmés apparaîtront ici.</Text> : orders.map((order, index) => <View key={order.id ?? index} style={styles.orderCard}>
       <View style={styles.orderHeader}><View style={styles.orderIcon}><ShoppingBag size={18} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle}>{order.reference || `Commande #${order.id ?? index + 1}`}</Text><Text style={styles.rowMeta}>{order.date_achat ? new Date(order.date_achat).toLocaleDateString('fr-FR') : 'Date non renseignée'}</Text></View><Text style={styles.orderTotal}>{formatFcfa(Number(order.prix_total ?? 0))}</Text></View>
       <View style={styles.orderProducts}>{(order.produits ?? []).map((product) => <Text key={product.id} style={styles.rowMeta}>• {product.nom}</Text>)}</View>
-      <Text style={styles.orderStatus}>{order.statut ?? 'En traitement'}</Text>
+      <Text style={styles.orderStatus}>{orderStatusLabel(order.statut)}</Text>
       {deliveries.some((delivery) => delivery.venteId === Number(order.id))
         ? <DeliveryBox delivery={deliveries.find((delivery) => delivery.venteId === Number(order.id))!} onRefresh={refresh} />
-        : (order.remises ?? []).map((remise) => <View key={remise.id} style={styles.handoverBox}><Text style={styles.rowTitle}>{remise.articles.map((item) => `${item.nom} × ${item.quantite}`).join(', ')}</Text><Text style={styles.rowMeta}>{formatFcfa(remise.montant)} · {remise.statut === 'bloquee' ? 'Fonds bloqués' : remise.statut === 'liberee' ? 'Remise confirmée' : 'Remboursée'}</Text>{remise.statut === 'bloquee' ? <ClientHandoverScan venteId={Number(order.id)} onConfirmed={refresh} /> : null}</View>)}
+        : (order.remises ?? []).map((remise) => <View key={remise.id} style={styles.handoverBox}><Text style={styles.rowTitle}>{remise.articles.map((item) => `${item.nom} × ${item.quantite}`).join(', ')}</Text><Text style={styles.rowMeta}>{formatFcfa(remise.montant)} · {remise.statut === 'bloquee' ? 'Fonds bloqués' : remise.statut === 'liberee' ? 'Remise confirmée' : 'Remboursée'}</Text>{remise.statut === 'bloquee' && remise.boutique ? <PickupPlace shop={remise.boutique} /> : null}{remise.statut === 'bloquee' ? <ClientHandoverScan venteId={Number(order.id)} onConfirmed={refresh} /> : null}</View>)}
     </View>)}
   </View>;
 }
@@ -100,6 +100,30 @@ const DELIVERY_STEPS: { statut: CustomerDelivery['statut']; label: string }[] = 
   { statut: 'en_route', label: 'En route' },
   { statut: 'livree', label: 'Livrée' },
 ];
+
+const ORDER_STATUS_LABELS: Record<string, string> = { payee: 'Payée', en_cours: 'En cours', terminee: 'Terminée', remboursee: 'Remboursée', echouee: 'Échouée', annulee: 'Annulée', en_attente: 'En attente' };
+const orderStatusLabel = (status?: string | null) => (status ? ORDER_STATUS_LABELS[status] ?? status : 'En traitement');
+
+type PickupShop = { nom: string; address?: string | null; latitude?: number | null; longitude?: number | null };
+
+/** Commande à récupérer soi-même : où se trouve la boutique, avec l'itinéraire dans l'application de cartes du téléphone. */
+function PickupPlace({ shop }: { shop: PickupShop }) {
+  const placed = shop.latitude != null && shop.longitude != null;
+  const destination = placed ? `${shop.latitude},${shop.longitude}` : shop.address ?? shop.nom;
+  const openRoute = () => void Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`).catch(() => undefined);
+  return <View style={styles.pickup}>
+    <View style={styles.pickupIcon}><MapPin size={16} color={colors.burgundy} /></View>
+    <View style={styles.pickupText}>
+      <Text style={styles.pickupKicker}>À récupérer chez</Text>
+      <Text style={styles.rowTitle}>{shop.nom}</Text>
+      {shop.address ? <Text style={styles.rowMeta}>{shop.address}</Text> : null}
+    </View>
+    <Pressable onPress={openRoute} accessibilityRole="button" accessibilityLabel={`Itinéraire vers ${shop.nom}`} style={styles.pickupButton}>
+      <Navigation size={14} color="#fff" />
+      <Text style={styles.pickupButtonText}>Itinéraire</Text>
+    </Pressable>
+  </View>;
+}
 
 /** Suivi de la livraison et code de remise : le client le montre, le livreur le scanne. */
 function DeliveryBox({ delivery, onRefresh }: { delivery: CustomerDelivery; onRefresh: () => void }) {
@@ -259,6 +283,12 @@ const styles = StyleSheet.create({
   codeDigits: { color: '#1E1418', fontSize: 30, fontWeight: '800', letterSpacing: 6 },
   deliveredRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   deliveredText: { color: '#1F7041', fontSize: 13, fontWeight: '800' },
+  pickup: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, backgroundColor: '#f8eef1', padding: 10 },
+  pickupIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  pickupText: { flex: 1, gap: 1 },
+  pickupKicker: { color: colors.muted, fontSize: 11 },
+  pickupButton: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, backgroundColor: colors.burgundy, paddingHorizontal: 12, paddingVertical: 8 },
+  pickupButtonText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   handoverBox: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12, marginTop: 10, gap: 8 },
   scanActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   scanButton: { backgroundColor: colors.burgundy, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11 },
