@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { MapFrame, type MapFrameHandle } from './MapFrame';
 import * as Location from 'expo-location';
 import { LocateFixed, MapPin, Search, X } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
@@ -16,10 +16,11 @@ type MapMessage =
 
 /**
  * Point précis choisi en déplaçant la carte sous l'épingle fixe (comme les apps de course), en touchant un lieu,
- * en cherchant un lieu ou avec « Ma position ». Carte OpenStreetMap gratuite (sans clé Google), affichée dans une WebView.
+ * en cherchant un lieu ou avec « Ma position ». Carte OpenStreetMap gratuite (sans clé Google), affichée dans une WebView
+ * sur téléphone et dans un cadre (iframe) dans la version web de l'application.
  */
 export function MapPointPicker({ value, onChange, hint, onPlaceName, searchPlaceholder = 'Où livrer ? Quartier, rue, lieu…' }: MapPointPickerProps) {
-  const web = useRef<WebView>(null);
+  const web = useRef<MapFrameHandle>(null);
   const last = useRef<MapPoint | null>(value);
   /** Vrai dès que le client bouge la carte, touche ou cherche un lieu ou prend sa position : l'affichage initial n'est pas un choix. */
   const touched = useRef(Boolean(value));
@@ -46,12 +47,12 @@ export function MapPointPicker({ value, onChange, hint, onPlaceName, searchPlace
 
   const goTo = (point: MapPoint, zoom = 17) => {
     touched.current = true;
-    web.current?.injectJavaScript(`window.orionGoTo && window.orionGoTo(${point.latitude}, ${point.longitude}, ${zoom}); true;`);
+    web.current?.run(`window.orionGoTo && window.orionGoTo(${point.latitude}, ${point.longitude}, ${zoom})`);
   };
 
-  const onMessage = (event: WebViewMessageEvent) => {
+  const onMessage = (data: string) => {
     let message: MapMessage;
-    try { message = JSON.parse(event.nativeEvent.data) as MapMessage; } catch { return; }
+    try { message = JSON.parse(data) as MapMessage; } catch { return; }
     if (message.type === 'ready') setStatus('ready');
     else if (message.type === 'failed') setStatus((current) => (current === 'ready' ? current : 'failed'));
     else if (message.type === 'dragstart') { touched.current = true; chosenName.current = null; setMoving(true); }
@@ -141,18 +142,7 @@ export function MapPointPicker({ value, onChange, hint, onPlaceName, searchPlace
   return (
     <View style={styles.wrap}>
       <View style={[styles.frame, { height: mapHeight }]}>
-        <WebView
-          ref={web}
-          source={{ html, baseUrl: 'https://orion.local/' }}
-          originWhitelist={['*']}
-          onMessage={onMessage}
-          onError={() => setStatus('failed')}
-          javaScriptEnabled
-          scrollEnabled={false}
-          overScrollMode="never"
-          nestedScrollEnabled
-          style={StyleSheet.absoluteFill}
-        />
+        <MapFrame ref={web} html={html} onMessage={onMessage} onError={() => setStatus('failed')} />
         {status !== 'ready' ? (
           <View pointerEvents="none" style={styles.overlay}>
             <Text style={styles.overlayText}>{status === 'loading' ? 'Chargement de la carte…' : 'La carte n’a pas pu se charger. Utilise ta position.'}</Text>

@@ -35,7 +35,12 @@ export function mapHtml(start: MapPoint, zoom: number) {
 <div id="map"></div>
 <div class="pin" id="pin" hidden><span class="ground"></span><svg width="42" height="53" viewBox="0 0 46 58"><path d="M23 2.5C11.7 2.5 2.5 11.5 2.5 22.7c0 14.2 17.6 31.2 19.4 32.9a1.6 1.6 0 0 0 2.2 0c1.8-1.7 19.4-18.7 19.4-32.9C43.5 11.5 34.3 2.5 23 2.5Z" /><circle cx="23" cy="22.5" r="8.5" /></svg></div>
 <script>
-  var send = function (message) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(message)); };
+  // Téléphone : WebView. Version web de l'app : la page est dans un cadre, on parle à la page parente.
+  var send = function (message) {
+    var data = JSON.stringify(message);
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(data);
+    else if (window.parent && window.parent !== window) window.parent.postMessage(data, '*');
+  };
   var POI_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20', 'poi_transit'];
   var HIDDEN_LAYERS = ['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us', 'road_one_way_arrow', 'road_one_way_arrow_opposite'];
   try {
