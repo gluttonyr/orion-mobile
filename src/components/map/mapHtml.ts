@@ -6,6 +6,7 @@ import type { MapPoint } from './types';
  *
  * Messages envoyés à l'application : { type: 'ready' | 'failed' | 'dragstart' | 'moveend' | 'poi', ... }.
  * Commande reçue : window.orionGoTo(lat, lng, zoom).
+ * L'épingle fixe au centre est dessinée ici (même forme que sur le site) : elle se soulève pendant que la carte bouge.
  */
 export function mapHtml(start: MapPoint, zoom: number) {
   return `<!DOCTYPE html>
@@ -17,9 +18,22 @@ export function mapHtml(start: MapPoint, zoom: number) {
 <style>
   html, body, #map { margin: 0; height: 100%; width: 100%; background: #f8f4f0; }
   .maplibregl-ctrl-attrib { font-size: 10px; }
+  .maplibregl-ctrl-bottom-right { bottom: 8px; right: 4px; }
+  .maplibregl-ctrl-group { border-radius: 14px !important; box-shadow: 0 4px 12px rgba(20,20,20,0.18) !important; }
+  .pin { position: absolute; z-index: 2; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+  .pin svg { position: absolute; left: -21px; bottom: 0; fill: #7a1232; stroke: #fff; stroke-width: 3; filter: drop-shadow(0 6px 5px rgba(58,8,23,0.3)); transition: transform 180ms cubic-bezier(0.23,1,0.32,1); }
+  .pin svg circle { fill: #fff; stroke: none; }
+  .pin .ground { position: absolute; left: -7px; top: -3px; width: 14px; height: 6px; border-radius: 50%; background: rgba(58,8,23,0.35); transition: transform 180ms cubic-bezier(0.23,1,0.32,1), opacity 180ms; }
+  .pin .ground::after { content: ""; position: absolute; inset: -7px -10px; border-radius: 50%; border: 2px solid rgba(122,18,50,0.35); animation: pulse 1.8s cubic-bezier(0.23,1,0.32,1) infinite; }
+  .pin.moving svg { transform: translateY(-14px) scale(1.04); }
+  .pin.moving .ground { transform: scale(0.7); opacity: 0.6; }
+  .pin.moving .ground::after { animation: none; opacity: 0; }
+  @keyframes pulse { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pin svg, .pin .ground { transition: none; } .pin .ground::after { animation: none; } }
 </style>
 </head><body>
 <div id="map"></div>
+<div class="pin" id="pin" hidden><span class="ground"></span><svg width="42" height="53" viewBox="0 0 46 58"><path d="M23 2.5C11.7 2.5 2.5 11.5 2.5 22.7c0 14.2 17.6 31.2 19.4 32.9a1.6 1.6 0 0 0 2.2 0c1.8-1.7 19.4-18.7 19.4-32.9C43.5 11.5 34.3 2.5 23 2.5Z" /><circle cx="23" cy="22.5" r="8.5" /></svg></div>
 <script>
   var send = function (message) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(message)); };
   var POI_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20', 'poi_transit'];
@@ -35,6 +49,9 @@ export function mapHtml(start: MapPoint, zoom: number) {
       pitchWithRotate: false
     });
     map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    var pin = document.getElementById('pin');
+    map.on('movestart', function () { pin.classList.add('moving'); });
     var loaded = false;
     map.on('load', function () {
       loaded = true;
@@ -45,11 +62,13 @@ export function mapHtml(start: MapPoint, zoom: number) {
       });
       var attrib = document.querySelector('.maplibregl-ctrl-attrib');
       if (attrib) attrib.classList.remove('maplibregl-compact-show');
+      pin.hidden = false;
       send({ type: 'ready' });
     });
     map.on('error', function () { if (!loaded) send({ type: 'failed' }); });
     map.on('dragstart', function () { send({ type: 'dragstart' }); });
     map.on('moveend', function (event) {
+      pin.classList.remove('moving');
       var c = map.getCenter();
       send({ type: 'moveend', latitude: c.lat, longitude: c.lng, user: Boolean(event.originalEvent) || Boolean(event.orion) });
     });

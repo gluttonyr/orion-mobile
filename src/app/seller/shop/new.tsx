@@ -77,8 +77,7 @@ export default function ShopFormScreen() {
   const handleSubmit = async () => {
     if (!nom.trim()) { Alert.alert("Erreur", "Le nom est requis."); return; }
     if (!category) { Alert.alert("Erreur", "Sélectionnez une catégorie."); return; }
-    if (!address.trim()) { Alert.alert("Erreur", "L’adresse est requise."); return; }
-    if (!point) { Alert.alert("Emplacement requis", "Placez votre boutique sur la carte : les livreurs partent de ce point."); return; }
+    if (!point) { Alert.alert("Emplacement requis", "Placez votre boutique sur la carte avant de la créer : les livreurs partent de ce point."); return; }
 
     setLoading(true);
     try {
@@ -89,7 +88,8 @@ export default function ShopFormScreen() {
       fd.append("location", `https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}`);
       fd.append("latitude", String(point.latitude));
       fd.append("longitude", String(point.longitude));
-      fd.append("address", address);
+      // L'adresse n'est plus tapée : c'est le nom du lieu choisi sur la carte (repli : la position GPS).
+      fd.append("address", address.trim() || `Position GPS ${point.latitude}, ${point.longitude}`);
       fd.append("active", String(active));
 
       if (logoUri && logoUri.startsWith("file://")) {
@@ -187,19 +187,16 @@ export default function ShopFormScreen() {
           </View>
           {!categoriesLoading && !categoriesError && categories.length === 0 ? <Text style={styles.categoryError}>Aucune catégorie disponible pour le moment.</Text> : null}
 
-          {/* Adresse */}
+          {/* Emplacement : obligatoire, l'adresse en est tirée. */}
           <View style={styles.field}>
-            <Input
-              label="Adresse *"
-              value={address}
-              onChangeText={setAddress}
-              placeholder="Rue, quartier, ville"
+            <Text style={styles.switchLabel}>Emplacement de la boutique *</Text>
+            <MapPointPicker
+              value={point}
+              onChange={setPoint}
+              onPlaceName={setAddress}
+              searchPlaceholder="Où se trouve votre boutique ?"
+              hint="Les livreurs viendront chercher les commandes à ce point. Il sert aussi à calculer le prix de livraison."
             />
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.switchLabel}>Emplacement exact de la boutique *</Text>
-            <MapPointPicker value={point} onChange={setPoint} hint="Les livreurs viendront chercher les commandes à ce point. Il sert aussi à calculer le prix de livraison." />
           </View>
 
           {/* Statut actif */}
@@ -225,6 +222,7 @@ export default function ShopFormScreen() {
           </Text>
         </View>
 
+        {!point ? <Text style={styles.placeHint}>Placez d’abord votre boutique sur la carte pour pouvoir la créer.</Text> : null}
         {/* Actions */}
         <View style={styles.actions}>
           <Button title="Annuler" variant="outline" onPress={() => router.back()} style={styles.cancelBtn} />
@@ -233,7 +231,7 @@ export default function ShopFormScreen() {
             icon="storefront-outline"
             onPress={handleSubmit}
             loading={loading || categoriesLoading}
-            disabled={loading || categoriesLoading || categories.length === 0}
+            disabled={loading || categoriesLoading || categories.length === 0 || !point}
             style={styles.submitBtn}
           />
         </View>
@@ -262,6 +260,7 @@ const styles = StyleSheet.create({
   },
   catGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two, marginBottom: Spacing.four },
   categoryLoading: { alignSelf: "flex-start", marginBottom: Spacing.three },
+  placeHint: { color: Palette.textSecondary, fontSize: 12, textAlign: "center", marginHorizontal: Spacing.four, marginBottom: Spacing.two },
   categoryError: { color: Palette.danger.base, fontSize: 12, marginBottom: Spacing.three },
   locationButton: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: Spacing.two, paddingVertical: Spacing.two },
   locationButtonText: { color: Palette.primary[500], fontSize: 13, fontWeight: "600" },

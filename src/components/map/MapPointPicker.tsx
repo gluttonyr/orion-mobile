@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import * as Location from 'expo-location';
-import { LocateFixed, MapPin, Search } from 'lucide-react-native';
+import { LocateFixed, MapPin, Search, X } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
 import { Text } from '@/components/ui/OrionText';
 import { mapHtml } from './mapHtml';
@@ -18,7 +18,7 @@ type MapMessage =
  * Point précis choisi en déplaçant la carte sous l'épingle fixe (comme les apps de course), en touchant un lieu,
  * en cherchant un lieu ou avec « Ma position ». Carte OpenStreetMap gratuite (sans clé Google), affichée dans une WebView.
  */
-export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
+export function MapPointPicker({ value, onChange, hint, onPlaceName, searchPlaceholder = 'Où livrer ? Quartier, rue, lieu…' }: MapPointPickerProps) {
   const web = useRef<WebView>(null);
   const last = useRef<MapPoint | null>(value);
   /** Vrai dès que le client bouge la carte, touche ou cherche un lieu ou prend sa position : l'affichage initial n'est pas un choix. */
@@ -28,6 +28,11 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
   const picked = useRef('');
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onPlaceNameRef = useRef(onPlaceName);
+  onPlaceNameRef.current = onPlaceName;
+  const { height: screenHeight } = useWindowDimensions();
+  // Grande carte : environ 60 % de l'écran, ni trop petite ni plus haute que l'écran.
+  const mapHeight = Math.round(Math.min(620, Math.max(380, screenHeight * 0.6)));
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [moving, setMoving] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -87,6 +92,10 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [value]);
 
+  useEffect(() => {
+    if (here) onPlaceNameRef.current?.([here.label, here.detail].filter(Boolean).join(', '));
+  }, [here]);
+
   // Recherche au fil de la frappe, avec un petit délai pour ne pas interroger le service à chaque lettre.
   useEffect(() => {
     const text = query.trim();
@@ -106,6 +115,7 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
     setQuery(place.label);
     setResults([]);
     setSearchError('');
+    Keyboard.dismiss();
     goTo(place.point);
   };
 
@@ -126,34 +136,11 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
     }
   };
 
+  const searching = query.trim().length >= 3 && query !== picked.current && !results.length && !searchError;
+
   return (
     <View style={styles.wrap}>
-      <View style={styles.searchWrap}>
-        <View style={styles.search}>
-          <Search size={16} color={Palette.textSecondary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Chercher un quartier, une rue, un lieu…"
-            placeholderTextColor={Palette.textSecondary}
-            style={styles.searchInput}
-            returnKeyType="search"
-            onSubmitEditing={() => { if (results[0]) pick(results[0]); }}
-            autoCorrect={false}
-          />
-        </View>
-        {results.length ? (
-          <View style={styles.results}>
-            {results.map((place) => (
-              <Pressable key={place.id} accessibilityRole="button" onPress={() => pick(place)} style={({ pressed }) => [styles.result, pressed && styles.resultPressed]}>
-                <Text style={styles.resultLabel}>{place.label}</Text>
-                {place.detail ? <Text style={styles.resultDetail}>{place.detail}</Text> : null}
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.frame}>
+      <View style={[styles.frame, { height: mapHeight }]}>
         <WebView
           ref={web}
           source={{ html, baseUrl: 'https://orion.local/' }}
@@ -166,17 +153,47 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
           nestedScrollEnabled
           style={StyleSheet.absoluteFill}
         />
-        {status !== 'failed' ? (
-          <View pointerEvents="none" style={[styles.pin, moving && styles.pinMoving]}>
-            <MapPin size={36} color={Palette.primary[500]} fill="#fff" strokeWidth={2.2} />
-            <View style={styles.pinShadow} />
-          </View>
-        ) : null}
         {status !== 'ready' ? (
           <View pointerEvents="none" style={styles.overlay}>
             <Text style={styles.overlayText}>{status === 'loading' ? 'Chargement de la carte…' : 'La carte n’a pas pu se charger. Utilise ta position.'}</Text>
           </View>
         ) : null}
+        {/* Recherche posée sur la carte, en haut. */}
+        <View style={styles.searchWrap}>
+          <View style={styles.search}>
+            <Search size={18} color={Palette.primary[500]} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={searchPlaceholder}
+              placeholderTextColor={Palette.textSecondary}
+              style={styles.searchInput}
+              returnKeyType="search"
+              onSubmitEditing={() => { if (results[0]) pick(results[0]); }}
+              autoCorrect={false}
+              accessibilityLabel="Chercher un lieu"
+            />
+            {searching ? <ActivityIndicator size="small" color={Palette.primary[500]} /> : null}
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Effacer la recherche" hitSlop={8} onPress={() => { picked.current = ''; setQuery(''); setResults([]); setSearchError(''); }} style={styles.clear}>
+                <X size={14} color={Palette.primary[500]} />
+              </Pressable>
+            ) : null}
+          </View>
+          {results.length ? (
+            <View style={styles.results}>
+              {results.map((place) => (
+                <Pressable key={place.id} accessibilityRole="button" onPress={() => pick(place)} style={({ pressed }) => [styles.result, pressed && styles.resultPressed]}>
+                  <MapPin size={16} color={Palette.primary[500]} style={styles.resultIcon} />
+                  <View style={styles.resultText}>
+                    <Text style={styles.resultLabel}>{place.label}</Text>
+                    {place.detail ? <Text style={styles.resultDetail}>{place.detail}</Text> : null}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
         <Pressable accessibilityRole="button" onPress={() => void locate()} disabled={locating} style={styles.locate}>
           {locating ? <ActivityIndicator size="small" color={Palette.primary[500]} /> : <LocateFixed size={16} color={Palette.primary[500]} />}
           <Text style={styles.locateText}>{locating ? 'Localisation…' : 'Ma position'}</Text>
@@ -184,7 +201,7 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
       </View>
       {value && here && !moving ? (
         <View style={styles.here}>
-          <MapPin size={16} color={Palette.primary[500]} />
+          <View style={styles.hereIcon}><MapPin size={16} color={Palette.primary[500]} /></View>
           <View style={styles.hereText}>
             <Text style={styles.hereLabel}>{here.label}</Text>
             {here.detail ? <Text style={styles.hereDetail}>{here.detail}</Text> : null}
@@ -198,25 +215,28 @@ export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
   );
 }
 
+const shadow = { elevation: 4, shadowColor: '#141414', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } };
+
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  searchWrap: { gap: 4, zIndex: 2 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: Palette.border, borderRadius: 14, backgroundColor: Palette.surface, paddingHorizontal: 12 },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: Palette.text },
-  results: { borderWidth: 1, borderColor: Palette.border, borderRadius: 14, backgroundColor: Palette.surface, padding: 4 },
-  result: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, gap: 2 },
+  wrap: { gap: 10 },
+  frame: { borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: Palette.border, backgroundColor: '#f8f4f0' },
+  searchWrap: { position: 'absolute', top: 12, left: 12, right: 12, gap: 6 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 999, backgroundColor: '#fff', paddingLeft: 16, paddingRight: 8, minHeight: 50, ...shadow },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: Palette.text },
+  clear: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3e1e7' },
+  results: { borderRadius: 18, backgroundColor: '#fff', padding: 6, maxHeight: 260, overflow: 'hidden', ...shadow },
+  result: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 10 },
   resultPressed: { backgroundColor: '#f3e1e7' },
+  resultIcon: { marginTop: 2 },
+  resultText: { flex: 1, gap: 2 },
   resultLabel: { color: Palette.text, fontSize: 14, fontWeight: '600' },
   resultDetail: { color: Palette.textSecondary, fontSize: 12 },
-  frame: { height: 280, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: Palette.border, backgroundColor: '#f8f4f0' },
-  pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -18, marginTop: -36, alignItems: 'center' },
-  pinMoving: { transform: [{ translateY: -10 }] },
-  pinShadow: { width: 8, height: 4, borderRadius: 4, marginTop: -3, backgroundColor: 'rgba(58,8,23,0.35)' },
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#f8f4f0' },
   overlayText: { color: Palette.textSecondary, fontSize: 14, textAlign: 'center' },
-  locate: { position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, elevation: 3, shadowColor: '#141414', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  locate: { position: 'absolute', left: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, ...shadow },
   locateText: { color: Palette.primary[500], fontSize: 13, fontWeight: '700' },
-  here: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 14, backgroundColor: '#f3e1e7', paddingHorizontal: 12, paddingVertical: 10 },
+  here: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, backgroundColor: '#f3e1e7', paddingHorizontal: 12, paddingVertical: 10 },
+  hereIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   hereText: { flex: 1, gap: 2 },
   hereLabel: { color: Palette.text, fontSize: 14, fontWeight: '600' },
   hereDetail: { color: Palette.textSecondary, fontSize: 12 },

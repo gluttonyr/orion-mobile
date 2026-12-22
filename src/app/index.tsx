@@ -67,6 +67,7 @@ const toSiteImages = (data: unknown): PublicSiteImages => {
 import { LiveCenterScreen } from '@/features/live/LiveCenterScreen';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { LiveAvatar } from '@/components/LiveAvatar';
+import { ManagerOnWebScreen } from '@/features/livreur/ManagerOnWebScreen';
 import { getSellingProductPrice } from '@/features/products/pricing';
 import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
 import { useToast } from '@/store/toast-store';
@@ -386,6 +387,8 @@ export default function Index() {
   if (isLoading) return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={styles.loading}><ActivityIndicator color={colors.burgundy} size="large" /></View></SafeAreaView>;
   // Un livreur n'utilise l'app que pour ses courses.
   if (user?.role === 'LIVREUR') return <Redirect href={'/livreur' as any} />;
+  // Le gestionnaire de livraison travaille sur le site (premier mot de passe, commandes, livreurs).
+  if (user?.role === 'GESTIONNAIRE_LIVRAISON') return <ManagerOnWebScreen name={user.prenom} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} />;
 
   if (showDashboard) {
     const isSeller = user?.role === 'COMMERCANT';
