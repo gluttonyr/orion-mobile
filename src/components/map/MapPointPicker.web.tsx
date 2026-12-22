@@ -6,7 +6,7 @@ import { Palette } from '@/constants/theme';
 import { Text } from '@/components/ui/OrionText';
 import { roundPoint, type MapPointPickerProps } from './types';
 
-/** Sur le web, react-native-maps n'existe pas : on prend la position de l'appareil (le site a sa propre carte). */
+/** Version web de l'application : on prend la position de l'appareil (le site a sa propre carte). */
 export function MapPointPicker({ value, onChange, hint }: MapPointPickerProps) {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
