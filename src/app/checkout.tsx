@@ -14,6 +14,10 @@ import { formatCurrency } from '@/lib/format';
 import { useCart } from '@/store/cart-store';
 import { checkFedaPayPayment, initFedaPayPayment } from '@/service/paiement.service';
 import { Text } from '@/components/ui/OrionText';
+import { MapPointPicker } from '@/components/map/MapPointPicker';
+import type { MapPoint } from '@/components/map/types';
+import { getDeliveryQuote, type DeliveryQuote } from '@/features/livreur/customer';
+import { errorMessage } from '@/features/livreur/api';
 
 type PaymentResult = 'SUCCESS' | 'FAILED' | 'PENDING' | null;
 
@@ -28,6 +32,25 @@ export default function CheckoutScreen() {
   const [result, setResult] = useState<PaymentResult>(null);
   const [error, setError] = useState('');
   const [deliveryLocation, setDeliveryLocation] = useState('');
+  const [mode, setMode] = useState<'retrait' | 'livraison'>('retrait');
+  const [point, setPoint] = useState<MapPoint | null>(null);
+  const [quote, setQuote] = useState<{ data: DeliveryQuote | null; error: string }>({ data: null, error: '' });
+  const productIds = items.map((item) => Number(item.id)).join(',');
+
+  // Prix de la livraison recalculé quand l'épingle ou le panier change.
+  useEffect(() => {
+    if (mode !== 'livraison' || !point || !productIds) { setQuote({ data: null, error: '' }); return; }
+    let active = true;
+    setQuote({ data: null, error: '' });
+    const timer = setTimeout(() => {
+      getDeliveryQuote(productIds.split(',').map(Number), point)
+        .then((data) => { if (active) setQuote({ data, error: '' }); })
+        .catch((reason) => { if (active) setQuote({ data: null, error: errorMessage(reason, 'Prix de livraison indisponible.') }); });
+    }, 350);
+    return () => { active = false; clearTimeout(timer); };
+  }, [mode, point, productIds]);
+  const deliveryFee = mode === 'livraison' ? quote.data?.total ?? 0 : 0;
+  const canPay = mode === 'livraison' ? Boolean(point && quote.data) : Boolean(deliveryLocation.trim());
 
   // Same input as the store location: a Google Maps link or the current position.
   const capturePosition = async () => {
@@ -107,8 +130,12 @@ export default function CheckoutScreen() {
       setError('Complète ton prénom, ton nom et ton e-mail dans ton profil avant de commander.');
       return;
     }
-    if (!deliveryLocation.trim()) {
-      setError('Indique ton adresse de livraison : colle un lien Google Maps ou utilise ta position actuelle.');
+    if (mode === 'livraison' && (!point || !quote.data)) {
+      setError(quote.error || 'Place l’épingle sur ton lieu de livraison.');
+      return;
+    }
+    if (mode === 'retrait' && !deliveryLocation.trim()) {
+      setError('Indique ton adresse : colle un lien Google Maps ou utilise ta position actuelle.');
       return;
     }
     if (!items.length) {
@@ -124,7 +151,8 @@ export default function CheckoutScreen() {
         produitIds: items.map((item) => Number(item.id)),
         quantites: items.map((item) => item.quantity),
         platform: 'mobile',
-        adresseLivraison: deliveryLocation.trim(),
+        modeLivraison: mode,
+        ...(mode === 'livraison' && point ? { latitude: point.latitude, longitude: point.longitude } : { adresseLivraison: deliveryLocation.trim() }),
       });
       createdPayment = payment;
       setReference(payment.reference);
@@ -189,8 +217,35 @@ export default function CheckoutScreen() {
           <ProfileLine label="Téléphone" value={user.contact || 'Non renseigné'} />
         </Card>
         <Card style={styles.card}>
-          <FormField label="Adresse de livraison *" value={deliveryLocation} onChangeText={setDeliveryLocation} placeholder="Collez un lien Google Maps" helper="Vous pouvez aussi utiliser votre position actuelle." />
-          <Pressable style={styles.locationButton} onPress={() => void capturePosition()}><MapPin size={15} color={Palette.primary[500]} /><Text style={styles.locationButtonText}>Utiliser ma position actuelle</Text></Pressable>
+          <Text style={styles.sectionTitle}>Comment veux-tu recevoir ta commande ?</Text>
+          <View style={styles.modes} accessibilityRole="radiogroup">
+            {([['retrait', 'Retrait en boutique', 'Tu récupères la commande chez le vendeur avec ton code QR.'], ['livraison', 'Me faire livrer', 'Un livreur partenaire d’Orion t’apporte la commande.']] as const).map(([value, title, copy]) => (
+              <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: mode === value }} onPress={() => setMode(value)} style={[styles.mode, mode === value && styles.modeActive]}>
+                <Text style={[styles.modeTitle, mode === value && styles.modeTitleActive]}>{title}</Text>
+                <Text style={styles.muted}>{copy}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {mode === 'livraison' ? (
+            <>
+              <Text style={styles.label}>Où livrer ?</Text>
+              <MapPointPicker value={point} onChange={setPoint} hint="Le livreur viendra à ce point exact." />
+              {point ? (
+                <View style={[styles.quote, quote.error ? styles.quoteError : null]}>
+                  {quote.error ? <Text style={styles.quoteErrorText}>{quote.error}</Text>
+                    : quote.data ? <>
+                      <Text style={styles.muted}>Livraison · environ {quote.data.distanceKm.toLocaleString('fr-FR')} km{quote.data.nuit ? ' · tarif de nuit' : ''}</Text>
+                      <Text style={styles.quoteAmount}>{formatCurrency(quote.data.total)}</Text>
+                    </> : <Text style={styles.muted}>Calcul du prix de livraison…</Text>}
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <FormField label="Ton adresse *" value={deliveryLocation} onChangeText={setDeliveryLocation} placeholder="Collez un lien Google Maps" helper="Vous pouvez aussi utiliser votre position actuelle." />
+              <Pressable style={styles.locationButton} onPress={() => void capturePosition()}><MapPin size={15} color={Palette.primary[500]} /><Text style={styles.locationButtonText}>Utiliser ma position actuelle</Text></Pressable>
+            </>
+          )}
         </Card>
         <Card style={styles.card}>
           <Text style={styles.sectionTitle}>Résumé de la commande</Text>
@@ -200,14 +255,20 @@ export default function CheckoutScreen() {
               <Text style={styles.lineTotal}>{formatCurrency(item.price * item.quantity)}</Text>
             </View>
           ))}
+          {mode === 'livraison' ? (
+            <View style={styles.summaryLine}>
+              <Text style={styles.muted}>Livraison</Text>
+              <Text style={styles.lineTotal}>{quote.data ? formatCurrency(quote.data.total) : point ? 'Calcul…' : 'Placez l’épingle'}</Text>
+            </View>
+          ) : null}
           <View style={styles.totalRow}>
             <Text style={styles.sectionTitle}>Total</Text>
-            <Text style={styles.total}>{formatCurrency(getTotalPrice())}</Text>
+            <Text style={styles.total}>{formatCurrency(getTotalPrice() + deliveryFee)}</Text>
           </View>
           <Text style={styles.muted}>Tu seras redirigé vers la page sécurisée de FedaPay pour choisir et confirmer le paiement.</Text>
         </Card>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-        <Button title={busy ? 'Ouverture de FedaPay…' : 'Payer avec FedaPay'} onPress={() => void startPayment()} disabled={busy || items.length === 0 || !deliveryLocation.trim()} variant="secondary" size="lg" fullWidth icon="lock-closed-outline" />
+        <Button title={busy ? 'Ouverture de FedaPay…' : 'Payer avec FedaPay'} onPress={() => void startPayment()} disabled={busy || items.length === 0 || !canPay} variant="secondary" size="lg" fullWidth icon="lock-closed-outline" />
         {busy ? <ActivityIndicator color={Palette.primary[500]} /> : null}
       </ScrollView>
     </SafeAreaView>
@@ -239,6 +300,15 @@ const styles = StyleSheet.create({
   locationButton: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 4 },
   locationButtonText: { color: Palette.primary[500], fontSize: 12, fontWeight: '700' },
   error: { color: Palette.danger.base, fontSize: 13, lineHeight: 19 },
+  modes: { gap: Spacing.two },
+  mode: { gap: 4, borderWidth: 1, borderColor: Palette.border, borderRadius: 12, padding: 12, backgroundColor: Palette.surface },
+  modeActive: { borderColor: Palette.primary[500], borderWidth: 2, padding: 11 },
+  modeTitle: { fontSize: 14, fontWeight: '800', color: Palette.text },
+  modeTitleActive: { color: Palette.primary[500] },
+  quote: { gap: 2, borderRadius: 10, padding: 12, backgroundColor: Palette.primary[50] },
+  quoteAmount: { fontSize: 16, fontWeight: '900', color: Palette.primary[500] },
+  quoteError: { backgroundColor: Palette.danger.bg },
+  quoteErrorText: { color: Palette.danger.text, fontSize: 13, lineHeight: 19 },
   resultWrap: { flex: 1, justifyContent: 'center', padding: Spacing.four },
   resultTitle: { fontSize: 21, fontWeight: '900', color: Palette.text },
 });

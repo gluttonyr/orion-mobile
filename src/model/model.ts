@@ -1,7 +1,9 @@
 export enum UserRole {
   UTILISATEUR = 'UTILISATEUR',
   COMMERCANT = 'COMMERCANT',
-  ADMIN = 'ADMIN'
+  ADMIN = 'ADMIN',
+  GESTIONNAIRE_LIVRAISON = 'GESTIONNAIRE_LIVRAISON',
+  LIVREUR = 'LIVREUR',
 }
 
 export enum TypeMission {
@@ -233,7 +235,7 @@ export interface Vente {
   prix_total?: number;
   reference?: string;
   statut?: string;
-    remises?: Array<{ id: number; commercantId: number; montant: number; montantBrut: number; commissionMontant: number; commissionPourcentage: number; statut: string; articles: Array<{ nom: string; quantite: number }>; dateRemise?: string | null }>;
+    remises?: Array<{ id: number; commercantId: number; montant: number; montantBrut: number; commissionMontant: number; commissionPourcentage: number; statut: string; articles: Array<{ nom: string; quantite: number }>; dateRemise?: string | null; boutique?: { id: number; nom: string; address: string | null; latitude: number | null; longitude: number | null } | null }>;
 }
 
 export interface Panier {
@@ -251,6 +253,9 @@ export interface Boutique {
   description?: string;
   category?: string;
   location?: string;
+  /** Point exact sur la carte (départ des livreurs, prix de livraison). */
+  latitude?: number | null;
+  longitude?: number | null;
   address?: string;
   logo?: string;
   active: boolean;

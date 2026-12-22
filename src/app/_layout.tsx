@@ -29,6 +29,7 @@ export default function RootLayout() {
               <Stack.Screen name="(client)" />
               <Stack.Screen name="(auth)" />
               <Stack.Screen name="seller" />
+              <Stack.Screen name="livreur" />
             </Stack>
             <AppSplash />
           </CartProvider>

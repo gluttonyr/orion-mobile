@@ -27,7 +27,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DashboardLayout } from '@/components/dashboard/layout';
 import { DashboardHome } from '@/components/dashboard/screens/home';
@@ -67,6 +67,7 @@ const toSiteImages = (data: unknown): PublicSiteImages => {
 import { LiveCenterScreen } from '@/features/live/LiveCenterScreen';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { LiveAvatar } from '@/components/LiveAvatar';
+import { ManagerOnWebScreen } from '@/features/livreur/ManagerOnWebScreen';
 import { getSellingProductPrice } from '@/features/products/pricing';
 import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
 import { useToast } from '@/store/toast-store';
@@ -384,6 +385,10 @@ export default function Index() {
   const goToPublicHome = () => { setTab('home'); setShowDashboard(false); };
 
   if (isLoading) return <SafeAreaView style={[styles.safeArea, dark && darkStyles.canvas]}><View style={styles.loading}><ActivityIndicator color={colors.burgundy} size="large" /></View></SafeAreaView>;
+  // Un livreur n'utilise l'app que pour ses courses.
+  if (user?.role === 'LIVREUR') return <Redirect href={'/livreur' as any} />;
+  // Le gestionnaire de livraison travaille sur le site (premier mot de passe, commandes, livreurs).
+  if (user?.role === 'GESTIONNAIRE_LIVRAISON') return <ManagerOnWebScreen name={user.prenom} onLogout={() => { showToast('Vous êtes déconnecté.'); void logout(); }} />;
 
   if (showDashboard) {
     const isSeller = user?.role === 'COMMERCANT';
