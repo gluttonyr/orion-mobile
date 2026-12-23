@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Bell,
   Briefcase,
   CreditCard,
   Home,
@@ -27,7 +26,9 @@ import { useStore } from '@/features/seller/boutique-context';
 import { useAuth } from '@/features/auth/hooks';
 import { uploadedImageUrl } from '@/features/redesign/mappers';
 import { LiveAvatar } from '@/components/LiveAvatar';
-import { notificationsService, type OrionNotification } from '@/features/orders/api';
+import { NotificationBell } from '@/components/NotificationBell';
+import { menuTypes } from '@/features/notifications/routing';
+import { useNotifications } from '@/store/notifications-store';
 import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
 import { Text } from '@/components/ui/OrionText';
 
@@ -86,6 +87,16 @@ export function DashboardLayout({
   const dark = mode === 'dark';
   const { user, isSeller } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
+  const { unreadByType, loaded, markAllRead } = useNotifications();
+  // Ouvrir une page du menu vaut lecture de ses notifications. Celles qui arrivent ensuite restent signalées.
+  const readMenu = (screen: DashboardScreen) => {
+    const types = menuTypes(user?.role, screen);
+    if (types.some((type) => unreadByType[type])) void markAllRead(types);
+  };
+  useEffect(() => {
+    if (loaded) readMenu(active);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, loaded]);
   const { stores } = useStore();
   const selectedStore = stores.find((store) => store.active) ?? stores[0];
   const activeStore: Store = selectedStore ? {
@@ -106,7 +117,9 @@ export function DashboardLayout({
   const sidebar = (
     <SidebarContent
       active={active}
+      badge={(screen) => menuTypes(user?.role, screen).reduce((total, type) => total + (unreadByType[type] ?? 0), 0)}
       onNavigate={(s) => {
+        readMenu(s);
         onNavigate(s);
         setMenuOpen(false);
       }}
@@ -145,7 +158,7 @@ export function DashboardLayout({
             <Text style={[styles.mobileStoreCat, dark && darkStyles.mutedText]}>{isSeller ? activeStore.category : 'Bienvenue sur ORION'}</Text>
           </View>
         </View>
-        <NotificationBell isSeller={isSeller} onOpenOrders={() => onNavigate(isAdmin ? 'admin-orders' : 'orders')} />
+        <NotificationBell style={[styles.iconBtn, styles.bellBtn, dark && darkStyles.control]} color={dark ? '#ECDDE2' : colors.ink} />
         <ThemeModeButton />
         <Pressable style={styles.iconBtn} onPress={onExit}>
           <LogOut size={20} color={dark ? '#F1EDF0' : colors.ink} />
@@ -174,6 +187,7 @@ export function DashboardLayout({
 
 function SidebarContent({
   active,
+  badge,
   onNavigate,
   onExit,
   onHome,
@@ -182,6 +196,8 @@ function SidebarContent({
   isAdmin,
 }: {
   active: DashboardScreen;
+  /** Notifications non lues de cette entrée (0 : pas de chiffre). */
+  badge: (screen: DashboardScreen) => number;
   onNavigate: (s: DashboardScreen) => void;
   onExit: () => void;
   onHome: () => void;
@@ -215,6 +231,7 @@ function SidebarContent({
         {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = active === item.key;
+          const count = badge(item.key);
           return (
             <Pressable
               key={item.key}
@@ -223,6 +240,7 @@ function SidebarContent({
             >
               <Icon size={20} color={isActive ? colors.gold : dark ? '#B6B3BC' : colors.muted} strokeWidth={isActive ? 2.4 : 1.8} />
               <Text style={[styles.navLabel, dark && darkStyles.text, isActive && styles.navLabelActive, dark && isActive && darkStyles.activeLabel]}>{item.label}</Text>
+              {count ? <View style={styles.navBadge} accessibilityLabel={`${count} non lues`}><Text style={styles.navBadgeText}>{count > 99 ? '99+' : count}</Text></View> : null}
             </Pressable>
           );
         })}
@@ -252,7 +270,7 @@ function TopBar({ activeStore, isSeller, isAdmin, displayName, onNavigate }: { a
         <Pressable style={[styles.iconBtn, dark && darkStyles.control]} onPress={() => onNavigate(isAdmin ? 'admin-users' : 'messages')} accessibilityRole="button" accessibilityLabel={isAdmin ? 'Ouvrir les utilisateurs' : 'Ouvrir les messages'}>
           <MessageCircle size={20} color={dark ? '#ECDDE2' : colors.ink} strokeWidth={1.8} />
         </Pressable>
-        <NotificationBell isSeller={isSeller} onOpenOrders={() => onNavigate(isAdmin ? 'admin-orders' : 'orders')} />
+        <NotificationBell style={[styles.iconBtn, styles.bellBtn, dark && darkStyles.control]} color={dark ? '#ECDDE2' : colors.ink} />
         <ThemeModeButton />
         <Pressable style={[styles.iconBtn, dark && darkStyles.control]}>
           <LiveAvatar size={36} />
@@ -260,52 +278,6 @@ function TopBar({ activeStore, isSeller, isAdmin, displayName, onNavigate }: { a
       </View>
     </View>
   );
-}
-
-function NotificationBell({ isSeller, onOpenOrders }: { isSeller: boolean; onOpenOrders: () => void }) {
-  const { mode } = useThemeMode();
-  const dark = mode === 'dark';
-  const [visible, setVisible] = useState(false);
-  const [items, setItems] = useState<OrionNotification[]>([]);
-  const [unread, setUnread] = useState(0);
-  useEffect(() => {
-    let mounted = true;
-    const refresh = async () => {
-      try {
-        const result = await notificationsService.getAll();
-        if (mounted) {
-          setItems(result.items);
-          setUnread(result.unreadCount);
-        }
-      } catch {
-        if (mounted) { setItems([]); setUnread(0); }
-      }
-    };
-    void refresh();
-    const timer = setInterval(() => void refresh(), 30000);
-    return () => { mounted = false; clearInterval(timer); };
-  }, [isSeller]);
-  const markAllRead = async () => {
-    try { const result = await notificationsService.markAllRead(); setItems(result.items); setUnread(result.unreadCount); } catch { /* Le prochain rafraîchissement relira le backend. */ }
-  };
-  const openItem = async (item: OrionNotification) => {
-    if (!item.readAt) {
-      try { const result = await notificationsService.markRead(item.id); setItems(result.items); setUnread(result.unreadCount); } catch { /* L’écran des commandes reste accessible. */ }
-    }
-    setVisible(false);
-    onOpenOrders();
-  };
-  return <>
-    <Pressable style={[styles.iconBtn, dark && darkStyles.control]} onPress={() => setVisible(true)} accessibilityRole="button" accessibilityLabel={`Notifications${unread ? `, ${unread} non lues` : ''}`}>
-      <Bell size={20} color={dark ? '#ECDDE2' : colors.ink} strokeWidth={1.8} />{unread ? <View style={styles.badgeDot} /> : null}
-    </Pressable>
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
-      <View style={styles.notificationOverlay}><Pressable style={styles.notificationBackdrop} onPress={() => setVisible(false)} /><View style={[styles.notificationSheet, dark && darkStyles.surface]}>
-        <View style={[styles.notificationHeader, dark && darkStyles.surface]}><Text style={[styles.notificationTitle, dark && darkStyles.text]}>Notifications{unread ? ` (${unread})` : ''}</Text><Pressable onPress={() => void markAllRead()} disabled={!unread}><Text style={[styles.notificationReadAll, !unread && styles.notificationReadDisabled]}>Tout lire</Text></Pressable></View>
-        <ScrollView>{items.length ? items.map((item) => <Pressable key={item.id} style={[styles.notificationRow, item.readAt && styles.notificationRowRead, dark && darkStyles.control]} onPress={() => void openItem(item)}><View style={styles.notificationIcon}><Package size={16} color={colors.burgundy} /></View><View style={styles.notificationCopy}><Text style={[styles.notificationItemTitle, dark && darkStyles.text]}>{item.title}</Text><Text style={[styles.notificationMessage, dark && darkStyles.mutedText]}>{item.message}</Text><Text style={[styles.notificationDate, dark && darkStyles.mutedText]}>{item.createdAt ? new Date(item.createdAt).toLocaleString('fr-FR') : 'Récemment'}</Text></View></Pressable>) : <Text style={[styles.notificationEmpty, dark && darkStyles.mutedText]}>Aucune notification pour le moment.</Text>}</ScrollView>
-      </View></View>
-    </Modal>
-  </>;
 }
 
 const styles = StyleSheet.create({
@@ -346,6 +318,9 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   navItemActive: { backgroundColor: '#8A1538' },
+  bellBtn: { borderWidth: 0 },
+  navBadge: { marginLeft: 'auto', minWidth: 21, height: 21, borderRadius: 11, paddingHorizontal: 6, backgroundColor: '#E8A93A', alignItems: 'center', justifyContent: 'center' },
+  navBadgeText: { color: '#3A0817', fontSize: 12, fontWeight: '800' },
   navLabel: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   navLabelActive: { color: '#FFFFFF', fontWeight: '800' },
   logoutBtn: {
@@ -384,32 +359,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  badgeDot: {
-    position: 'absolute',
-    top: 9,
-    right: 9,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: colors.burgundy,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
-  notificationOverlay: { flex: 1, justifyContent: 'flex-start', alignItems: 'flex-end', paddingTop: 80, paddingHorizontal: 18, backgroundColor: 'rgba(24,16,16,0.28)' },
-  notificationBackdrop: { ...StyleSheet.absoluteFill },
-  notificationSheet: { width: 350, maxWidth: '100%', maxHeight: '72%', backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden', elevation: 8 },
-  notificationHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
-  notificationTitle: { color: colors.ink, fontSize: 15, fontWeight: '800' },
-  notificationReadAll: { color: colors.burgundy, fontSize: 12, fontWeight: '700' },
-  notificationReadDisabled: { color: colors.muted },
-  notificationRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 15, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: '#FFF9F7' },
-  notificationRowRead: { backgroundColor: colors.surface },
-  notificationIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.burgundySoft, alignItems: 'center', justifyContent: 'center' },
-  notificationCopy: { flex: 1, gap: 3 },
-  notificationItemTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
-  notificationMessage: { color: colors.muted, fontSize: 11 },
-  notificationDate: { color: '#A69A92', fontSize: 10, marginTop: 2 },
-  notificationEmpty: { color: colors.muted, fontSize: 12, textAlign: 'center', padding: 26 },
   avatar: {
     width: 36,
     height: 36,
