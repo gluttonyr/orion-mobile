@@ -235,6 +235,7 @@ export interface Vente {
   prix_total?: number;
   reference?: string;
   statut?: string;
+  modeLivraison?: 'retrait' | 'livraison';
     remises?: Array<{ id: number; commercantId: number; montant: number; montantBrut: number; commissionMontant: number; commissionPourcentage: number; statut: string; articles: Array<{ nom: string; quantite: number }>; dateRemise?: string | null; boutique?: { id: number; nom: string; address: string | null; latitude: number | null; longitude: number | null } | null }>;
 }
 
