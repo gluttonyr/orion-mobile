@@ -29,12 +29,14 @@ export const ordersApi = {
 };
 
 export type OrionNotification = { id: number; type: string; title: string; message: string; referenceId: number | null; createdAt: string; readAt: string | null };
-export type NotificationList = { items: OrionNotification[]; unreadCount: number };
+/** `unreadByType` alimente les chiffres du menu ; absent sur un serveur pas encore à jour. */
+export type NotificationList = { items: OrionNotification[]; unreadCount: number; unreadByType?: Record<string, number> };
 
 export const notificationsService = {
   getAll: async (): Promise<NotificationList> => (await notificationsApi.get('/')).data,
   markRead: async (id: number): Promise<NotificationList> => (await notificationsApi.patch(`/${id}/read`)).data,
-  markAllRead: async (): Promise<NotificationList> => (await notificationsApi.post('/read-all')).data,
+  /** Sans `types` : tout. Avec `types` : seulement ceux de la page du menu que l'on vient d'ouvrir. */
+  markAllRead: async (types?: string[]): Promise<NotificationList> => (await notificationsApi.post('/read-all', types ? { types } : undefined)).data,
 };
 
 export type SellerAnalytics = {

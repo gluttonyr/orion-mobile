@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/features/auth/hooks";
 import { API_BASE_URL, createApi } from "@/service/api.config";
@@ -100,11 +100,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const readyUserId = useRef<number | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  /** Panier vidé (commande payée) pendant le chargement : l'ancien panier ne doit pas revenir. */
+  const cleared = useRef(false);
 
   useEffect(() => {
     if (authLoading) return;
     let active = true;
     readyUserId.current = null;
+    cleared.current = false;
     setHydrated(false);
 
     const hydrate = async () => {
@@ -123,7 +126,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const { data } = await api.get<ServerCart>("/me");
         if (!active) return;
         const remoteCart = fromServerCart(data);
-        const merged = mergeCarts(remoteCart, localCart, guestCart);
+        const merged = cleared.current ? [] : mergeCarts(remoteCart, localCart, guestCart);
         setItems(merged);
         readyUserId.current = user.id;
         setHydrated(true);
@@ -132,7 +135,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.warn("Impossible de charger le panier synchronisé.", error);
         if (active) {
-          setItems(localCart.length ? localCart : guestCart);
+          setItems(cleared.current ? [] : localCart.length ? localCart : guestCart);
           setHydrated(true);
         }
       }
@@ -169,7 +172,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => prev.map((item) => item.id === id ? { ...item, quantity } : item));
   };
 
-  const clearCart = () => setItems([]);
+  const clearCart = useCallback(() => { cleared.current = true; setItems([]); }, []);
   const getTotalItems = () => items.reduce((total, item) => total + item.quantity, 0);
   const getTotalPrice = () => items.reduce((total, item) => total + item.price * item.quantity, 0);
 

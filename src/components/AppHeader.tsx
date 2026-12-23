@@ -4,12 +4,13 @@ import { useRouter } from 'expo-router';
 import { ui } from '@/constants/scheme';
 import { useAuth } from '@/features/auth/hooks';
 import { useCart } from '@/store/cart-store';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Avatar } from '@/components/ui/Avatar';
 import { Text } from '@/components/ui/OrionText';
 
 type AppHeaderProps =
   | { variant: 'public'; showBack?: boolean }
-  | { variant: 'authenticated'; title?: string; onNotification?: () => void }
+  | { variant: 'authenticated'; title?: string }
   | {
       variant: 'back';
       title: string;
@@ -47,7 +48,7 @@ export function AppHeader(props: AppHeaderProps) {
   }
 
   if (props.variant === 'authenticated') {
-    const { title, onNotification } = props;
+    const { title } = props;
     const { user } = useAuth();
     const initials = (`${(user?.prenom ?? '')[0] ?? ''}${(user?.nom ?? '')[0] ?? ''}`.toUpperCase() || 'U');
     return (
@@ -61,11 +62,7 @@ export function AppHeader(props: AppHeaderProps) {
             ) : <Text style={styles.wordmark}>Orion</Text>}
           </View>
           <View style={styles.actions}>
-            {onNotification ? (
-              <TouchableOpacity style={styles.roundBtn} onPress={onNotification} hitSlop={6} accessibilityRole="button" accessibilityLabel="Notifications">
-                <Ionicons name="notifications-outline" size={20} color={ui.ink} />
-              </TouchableOpacity>
-            ) : null}
+            <NotificationBell />
             <Avatar initials={initials} size={44} ring />
           </View>
         </View>
@@ -93,6 +90,7 @@ export function AppHeader(props: AppHeaderProps) {
           <Text style={styles.wordmark}>Orion</Text>
         </View>
         <View style={styles.actions}>
+          <NotificationBell />
           <TouchableOpacity style={styles.roundBtn} onPress={() => router.push('/cart')} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`}>
             <Ionicons name="bag-outline" size={20} color={ui.ink} />
             {cartCount > 0 ? (

@@ -27,7 +27,15 @@ export function useMyDeliveries() {
 }
 
 /** Prix d'une livraison avant paiement (le serveur le recalcule au paiement). */
-export type DeliveryQuote = { distanceKm: number; nuit: boolean; fraisService: number; fraisOrion: number; total: number; grilleProvisoire: boolean };
+export type DeliveryQuote = { distanceKm: number; nuit: boolean; fraisService: number; fraisOrion: number; total: number; grilleProvisoire: boolean; /** Dans l'ordre de passage du livreur. */ boutiques: PickupShop[] };
+
+/** Boutique où se trouvent des articles du panier. Pas de point si le commerçant ne l'a pas encore placé sur la carte. */
+export type PickupShop = { id: number; nom: string; address: string | null; latitude: number | null; longitude: number | null };
+
+export async function getPickupShops(produitIds: number[]) {
+  const { data } = await api.post<PickupShop[]>("/boutiques", { produitIds });
+  return data;
+}
 
 export async function getDeliveryQuote(produitIds: number[], point: { latitude: number; longitude: number }) {
   const { data } = await api.post<DeliveryQuote>("/devis", { produitIds, ...point });

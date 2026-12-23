@@ -1,5 +1,4 @@
 import {
-  Bell,
   Briefcase,
   ArrowRight,
   ChevronRight,
@@ -66,10 +65,11 @@ const toSiteImages = (data: unknown): PublicSiteImages => {
 };
 import { LiveCenterScreen } from '@/features/live/LiveCenterScreen';
 import type { ImagePickerAsset } from 'expo-image-picker';
+import { NotificationBell } from '@/components/NotificationBell';
 import { LiveAvatar } from '@/components/LiveAvatar';
 import { ManagerOnWebScreen } from '@/features/livreur/ManagerOnWebScreen';
 import { getSellingProductPrice } from '@/features/products/pricing';
-import { ThemeModeButton, useThemeMode } from '@/store/theme-mode';
+import { useThemeMode } from '@/store/theme-mode';
 import { useToast } from '@/store/toast-store';
 import { pick, ui } from '@/constants/scheme';
 import { GoldBar, MarketTag, Woven } from '@/components/orion/Motifs';
@@ -98,38 +98,6 @@ const photos = {
 };
 
 type Tab = 'home' | 'marketplace' | 'shorts' | 'live' | 'profile';
-
-function Logo({ light = false }: { light?: boolean }) {
-  return (
-    <View style={styles.logoWrap}>
-      <Text style={[styles.logoOro, light && styles.logoLight]}>ORO</Text>
-      <Text style={[styles.logoOrion, light && styles.logoLight]}>ORION</Text>
-    </View>
-  );
-}
-
-function Header({ onSearch, onNotifications, onOpenProfile }: { onSearch: () => void; onNotifications: () => void; onOpenProfile: () => void }) {
-  const { user } = useAuth();
-  const router = useRouter();
-  return (
-    <View style={styles.header}>
-      <Logo />
-      <View style={styles.headerActions}>
-        <ThemeModeButton />
-        <Pressable style={styles.iconButton} onPress={onSearch}>
-          <Search size={20} color={colors.ink} strokeWidth={1.8} />
-        </Pressable>
-        {user ? <>
-          <Pressable style={styles.iconButton} onPress={onNotifications}>
-            <Bell size={20} color={colors.ink} strokeWidth={1.8} />
-            <View style={styles.notificationDot} />
-          </Pressable>
-          <LiveAvatar size={36} onOfflinePress={onOpenProfile} />
-        </> : <Pressable style={styles.loginPill} onPress={() => router.push('/login')} accessibilityRole="button"><UserRound size={16} color={ui.onBrand} /><Text style={styles.loginPillText}>Connexion</Text></Pressable>}
-      </View>
-    </View>
-  );
-}
 
 function SectionTitle({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
   return (
@@ -173,6 +141,7 @@ function HomeScreen({ onTab, displayName, isSeller, onOpenWallet }: { onTab: (ta
           <Text style={styles.greeting}>{firstName ? `Bonjour ${firstName}` : 'Les boutiques d’ici'}</Text>
         </View>
         <View style={styles.headerActions}>
+          <NotificationBell />
           <RoundButton label="Rechercher" onPress={() => onTab('marketplace')}><Search size={20} color={ui.ink} strokeWidth={2} /></RoundButton>
           <RoundButton label={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`} badge={cartCount} onPress={() => router.push('/(client)/cart' as any)}><ShoppingBag size={20} color={ui.ink} strokeWidth={1.9} /></RoundButton>
         </View>
@@ -376,9 +345,12 @@ export default function Index() {
     setDashScreen(target);
     setShowDashboard(true);
   };
-  // Lien profond « ?open=dashboard » (ex. bouton « Espace vendeur » du compte).
+  // Lien profond « ?open=dashboard » (bouton « Espace vendeur » du compte) ou « ?open=orders » (notification touchée).
   useEffect(() => {
-    if (open === 'dashboard' && user) openDashboard();
+    if (!open || !user) return;
+    openDashboard(open === 'dashboard' ? 'home' : open as DashboardScreen);
+    // Remis à zéro : la même notification doit pouvoir rouvrir le même écran.
+    router.setParams({ open: undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, user?.id]);
   const logoutFromDashboard = () => { showToast('Vous êtes déconnecté.'); void logout(); };
@@ -482,21 +454,12 @@ const styles = StyleSheet.create({
   floatingItem: { height: 48, minWidth: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
   floatingItemActive: { backgroundColor: ui.gold, paddingHorizontal: 14 },
   floatingLabel: { color: ui.onGold, fontSize: 13, fontWeight: '800' },
-  loginPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: ui.brand, paddingHorizontal: 14, paddingVertical: 9 },
-  loginPillText: { color: ui.onBrand, fontSize: 13, fontWeight: '800' },
   guestHero: { borderRadius: 24, paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, marginTop: 16, marginBottom: 16 },
   safeArea: { flex: 1, backgroundColor: ui.canvas },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   app: { flex: 1, width: '100%', alignSelf: 'center', backgroundColor: ui.canvas },
   flex: { flex: 1 },
-  header: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logoWrap: { alignItems: 'flex-start' },
-  logoOro: { color: colors.burgundy, fontSize: 24, fontWeight: '800', letterSpacing: -2, lineHeight: 21 },
-  logoOrion: { color: colors.burgundy, fontSize: 7, fontWeight: '600', letterSpacing: 4, marginLeft: 3 },
-  logoLight: { color: 'white' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  iconButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
-  notificationDot: { position: 'absolute', top: 8, right: 8, width: 6, height: 6, backgroundColor: colors.burgundy, borderRadius: 3, borderWidth: 1, borderColor: 'white' },
   storefrontHero: { minHeight: 326, borderRadius: 23, paddingHorizontal: 19, paddingTop: 20, paddingBottom: 17, marginTop: 10, marginBottom: 15, overflow: 'hidden', justifyContent: 'space-between' },
   heroEyebrow: { color: '#E8A93A', fontSize: 9, fontWeight: '800', maxWidth: '80%' },
   heroOrnament: { position: 'absolute', top: -30, right: -25, width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(255,255,255,0.035)', alignItems: 'center', justifyContent: 'center' },

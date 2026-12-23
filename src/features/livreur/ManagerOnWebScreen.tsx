@@ -2,6 +2,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bike, KeyRound, LogOut, MonitorSmartphone } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Button } from '@/components/ui';
 import { Text } from '@/components/ui/OrionText';
 
@@ -15,7 +16,7 @@ export function ManagerOnWebScreen({ name, onLogout }: { name?: string; onLogout
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
-        <View style={styles.badge}><MonitorSmartphone size={30} color={Palette.primary[500]} /></View>
+        <View style={styles.top}><View style={styles.badge}><MonitorSmartphone size={30} color={Palette.primary[500]} /></View><NotificationBell /></View>
         <Text style={styles.title}>{name ? `Bonjour ${name},` : 'Bonjour,'}{'\n'}votre espace est sur le site.</Text>
         <Text style={styles.text}>Les gestionnaires de livraison travaillent depuis le site Orion, sur ordinateur ou navigateur.</Text>
         <View style={styles.list}>
@@ -33,6 +34,7 @@ export function ManagerOnWebScreen({ name, onLogout }: { name?: string; onLogout
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Palette.background },
   body: { flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3e1e7' },
   title: { color: Palette.text, fontSize: 26, fontWeight: '700', lineHeight: 32 },
   text: { color: Palette.textSecondary, fontSize: 15, lineHeight: 22 },

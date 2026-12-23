@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { Bike, CheckCircle2, LogOut, MapPin, Navigation, PackageCheck, Phone, QrCode, Store } from "lucide-react-native";
 import { Text } from "@/components/ui/OrionText";
+import { NotificationBell } from "@/components/NotificationBell";
 import { Woven } from "@/components/orion/Motifs";
 import { ui } from "@/constants/scheme";
 import { useAuth } from "@/features/auth/hooks";
@@ -140,6 +141,7 @@ export default function CourierHome() {
             <Text style={styles.heroKicker}>Espace livreur</Text>
             <Text style={styles.heroName} numberOfLines={1}>Bonjour {name || "livreur"}</Text>
           </View>
+          <NotificationBell style={styles.logout} color="#F6DFE6" />
           <Pressable onPress={confirmLogout} hitSlop={10} accessibilityRole="button" accessibilityLabel="Se déconnecter" style={styles.logout}><LogOut size={18} color="#F6DFE6" /></Pressable>
         </View>
         <View style={styles.availability}>
@@ -223,7 +225,7 @@ const styles = StyleSheet.create({
   heroIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: ui.gold, alignItems: "center", justifyContent: "center" },
   heroKicker: { color: "#F6DFE6", fontSize: 12, fontWeight: "700" },
   heroName: { color: "#FFFFFF", fontSize: 22, fontWeight: "800" },
-  logout: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
+  logout: { width: 40, height: 40, borderRadius: 20, borderWidth: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" },
   availability: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.18)", padding: 14 },
   availabilityTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   availabilityText: { color: "#F6DFE6", fontSize: 13, marginTop: 2 },

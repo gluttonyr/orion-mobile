@@ -5,6 +5,7 @@ import { CartProvider } from "@/store/cart-store";
 import { ImageProvider } from "@/store/image-store";
 import { LiveProvider } from "@/features/live/LiveContext";
 import { ThemeModeProvider, useThemeMode } from "@/store/theme-mode";
+import { NotificationsProvider } from "@/store/notifications-store";
 import { ToastProvider } from "@/store/toast-store";
 import { AppSplash } from "@/components/AppSplash";
 import { useFonts } from "expo-font";
@@ -19,7 +20,7 @@ export default function RootLayout() {
   // Police Urbanist (celle du site) : le texte s'affiche dans la police système le temps du chargement.
   useFonts(urbanistFonts);
   return (
-    <ThemeModeProvider><ToastProvider><AuthProvider>
+    <ThemeModeProvider><ToastProvider><AuthProvider><NotificationsProvider>
       <LiveProvider>
         <ImageProvider>
           <CartProvider>
@@ -35,6 +36,6 @@ export default function RootLayout() {
           </CartProvider>
         </ImageProvider>
       </LiveProvider>
-    </AuthProvider></ToastProvider></ThemeModeProvider>
+    </NotificationsProvider></AuthProvider></ToastProvider></ThemeModeProvider>
   );
 }

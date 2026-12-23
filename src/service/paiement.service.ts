@@ -15,7 +15,7 @@ export interface InitFedaPayPaymentInput {
 export interface FedaPayPaymentState {
   status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
   purpose?: 'ORDER' | 'MISSION_PUBLICATION';
-  vente?: { statut?: string };
+  vente?: { id?: number; statut?: string };
   mission?: { statut?: string; publicationPayee?: boolean };
 }
 
