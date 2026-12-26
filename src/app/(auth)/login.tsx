@@ -112,7 +112,7 @@ export default function LoginScreen() {
           <View style={styles.signupRow}>
             <Text style={styles.signupText}>Pas encore de compte ?</Text>
             <Link href={registerHref} asChild>
-              <Pressable hitSlop={8} accessibilityRole="link"><Text style={styles.signupLink}>Créer un compte</Text></Pressable>
+              <Pressable style={styles.gold} accessibilityRole="link"><Text style={styles.goldText}>Créer un compte gratuitement</Text></Pressable>
             </Link>
           </View>
         </ScrollView>
@@ -159,7 +159,6 @@ const styles = StyleSheet.create({
   forgotText: { color: ui.brand, fontSize: 13, fontWeight: '800' },
   submit: { marginTop: 22 },
   disabled: { opacity: 0.65 },
-  signupRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 16 },
-  signupText: { color: ui.muted, fontSize: 14 },
-  signupLink: { color: ui.brand, fontSize: 14, fontWeight: '800' },
+  signupRow: { gap: 10, marginTop: 22 },
+  signupText: { color: ui.muted, fontSize: 14, textAlign: 'center' },
 });

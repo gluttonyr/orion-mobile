@@ -39,8 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await userService.login(email, password);
       if (response.user && response.access_token) {
-        setUser(response.user);
+        // Le jeton d'abord : les écrans envoient leurs demandes dès que l'utilisateur est connu.
         await AsyncStorage.setItem("token", response.access_token);
+        setUser(response.user);
         return true;
       }
       return false;

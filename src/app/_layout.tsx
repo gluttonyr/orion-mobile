@@ -7,6 +7,7 @@ import { LiveProvider } from "@/features/live/LiveContext";
 import { ThemeModeProvider, useThemeMode } from "@/store/theme-mode";
 import { NotificationsProvider } from "@/store/notifications-store";
 import { ToastProvider } from "@/store/toast-store";
+import { PushNotifications } from "@/features/notifications/PushNotifications";
 import { AppSplash } from "@/components/AppSplash";
 import { useFonts } from "expo-font";
 import { urbanistFonts } from "@/components/ui/OrionText";
@@ -32,6 +33,7 @@ export default function RootLayout() {
               <Stack.Screen name="seller" />
               <Stack.Screen name="livreur" />
             </Stack>
+            <PushNotifications />
             <AppSplash />
           </CartProvider>
         </ImageProvider>

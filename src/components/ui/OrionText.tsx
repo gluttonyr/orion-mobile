@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { StyleSheet, Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
 
 /**
  * Texte d'Orion : la police Urbanist, comme sur le site web.
@@ -45,6 +45,9 @@ export const Text = forwardRef<RNText, TextProps>(function OrionText({ style, ..
   return <RNText ref={ref} {...props} style={withUrbanist(style)} />;
 });
 
+// Urbanist dessine des points minuscules : le mot de passe masqué utilise la police du téléphone.
+const maskedFont = { fontFamily: Platform.select({ ios: 'System', android: 'sans-serif', default: 'Verdana, Arial, sans-serif' }) };
+
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(function OrionTextInput({ style, ...props }, ref) {
-  return <RNTextInput ref={ref} {...props} style={withUrbanist(style as TextProps['style'])} />;
+  return <RNTextInput ref={ref} {...props} style={props.secureTextEntry && props.value ? [style, maskedFont] : withUrbanist(style as TextProps['style'])} />;
 });
