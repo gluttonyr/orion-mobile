@@ -10,6 +10,8 @@ export interface InitFedaPayPaymentInput {
   modeLivraison?: 'retrait' | 'livraison';
   latitude?: number;
   longitude?: number;
+  /** Livraison : dans combien de jours au plus tard (0 à 5). */
+  delaiJours?: number;
 }
 
 export interface FedaPayPaymentState {

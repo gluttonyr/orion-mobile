@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { Bell, Briefcase, MessageCircle, Package, ShieldAlert, Store, Truck, Wallet } from 'lucide-react-native';
 import { Text } from '@/components/ui/OrionText';
 import { ui } from '@/constants/scheme';
 import { useAuth } from '@/features/auth/hooks';
-import { notificationTarget } from '@/features/notifications/routing';
+import { useOpenNotification } from '@/features/notifications/open';
 import type { OrionNotification } from '@/features/orders/api';
 import { useNotifications } from '@/store/notifications-store';
 
@@ -23,7 +22,7 @@ function iconFor(type: string) {
 /** Cloche de notifications, la même dans tous les espaces. Rien ne s'affiche pour un visiteur non connecté. */
 export function NotificationBell({ style, color = ui.ink }: { style?: StyleProp<ViewStyle>; color?: string }) {
   const { user } = useAuth();
-  const router = useRouter();
+  const openNotification = useOpenNotification();
   const insets = useSafeAreaInsets();
   const { items, unreadCount, refresh, markRead, markAllRead } = useNotifications();
   const [visible, setVisible] = useState(false);
@@ -33,9 +32,7 @@ export function NotificationBell({ style, color = ui.ink }: { style?: StyleProp<
   const openItem = (item: OrionNotification) => {
     if (!item.readAt) void markRead(item.id);
     setVisible(false);
-    const target = notificationTarget(item.type, user.role);
-    if (target === 'purchases') router.push('/(client)/orders' as any);
-    else if (target) router.dismissTo({ pathname: '/', params: { open: target } } as any);
+    openNotification(item.type);
   };
 
   return <>

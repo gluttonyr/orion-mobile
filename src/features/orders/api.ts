@@ -35,6 +35,9 @@ export type NotificationList = { items: OrionNotification[]; unreadCount: number
 export const notificationsService = {
   getAll: async (): Promise<NotificationList> => (await notificationsApi.get('/')).data,
   markRead: async (id: number): Promise<NotificationList> => (await notificationsApi.patch(`/${id}/read`)).data,
+  /** Adresse d'envoi de ce téléphone, pour qu'il sonne même application fermée. */
+  registerDevice: async (token: string) => { await notificationsApi.post('/appareils', { token }); },
+  removeDevice: async (token: string) => { await notificationsApi.post('/appareils/retirer', { token }); },
   /** Sans `types` : tout. Avec `types` : seulement ceux de la page du menu que l'on vient d'ouvrir. */
   markAllRead: async (types?: string[]): Promise<NotificationList> => (await notificationsApi.post('/read-all', types ? { types } : undefined)).data,
 };

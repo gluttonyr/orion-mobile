@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Clé secrète Firebase : jamais dans le dépôt
+*firebase-adminsdk*.json

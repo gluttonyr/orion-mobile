@@ -14,6 +14,8 @@ import { ordersApi } from '@/features/orders/api';
 import { Text } from '@/components/ui/OrionText';
 import { Woven } from '@/components/orion/Motifs';
 import { useMyDeliveries, type CustomerDelivery } from '@/features/livreur/customer';
+import { DeadlineTag } from '@/features/livreur/DeadlineTag';
+import { CourierTracking } from '@/features/livreur/CourierTracking';
 
 export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: DashboardScreen) => void }) {
   const { user } = useAuth();
@@ -135,9 +137,11 @@ function DeliveryBox({ delivery, onRefresh }: { delivery: CustomerDelivery; onRe
       {delivery.statut !== 'livree' ? <Pressable onPress={onRefresh} hitSlop={8} accessibilityRole="button"><Text style={styles.deliveryLink}>Actualiser</Text></Pressable> : null}
     </View>
     <View style={styles.deliverySteps}>{DELIVERY_STEPS.map((step, index) => <View key={step.statut} style={[styles.deliveryStep, index <= reached && styles.deliveryStepOn]} />)}</View>
+    {delivery.livraisonSouhaitee ? <DeadlineTag delivery={delivery} /> : null}
     {delivery.livreur ? <Text style={styles.rowMeta}>Livreur : {delivery.livreur.nom}{delivery.service ? ` · ${delivery.service.nom}` : ''}</Text>
       : <Text style={styles.rowMeta}>Un service de livraison va prendre votre commande en charge.</Text>}
     {delivery.livreur?.telephone && delivery.statut !== 'livree' ? <Pressable onPress={() => void Linking.openURL(`tel:${delivery.livreur!.telephone!.replace(/\s/g, '')}`).catch(() => undefined)} accessibilityRole="button"><Text style={styles.deliveryLink}>Appeler le livreur · {delivery.livreur.telephone}</Text></Pressable> : null}
+    {delivery.statut === 'recuperee' || delivery.statut === 'en_route' ? <CourierTracking delivery={delivery} onChange={onRefresh} /> : null}
     {delivery.codeRemise ? <View style={styles.codeCard}>
       <Text style={styles.codeTitle}>Votre code de remise</Text>
       <Text style={styles.codeHelp}>À l’arrivée du livreur, montrez-lui ce QR. Ne le donnez qu’une fois le colis entre vos mains.</Text>

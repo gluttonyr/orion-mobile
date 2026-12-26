@@ -18,6 +18,7 @@ import type { RouteShop } from '@/components/map/routeHtml';
 import type { MapPoint } from '@/components/map/types';
 import { getDeliveryQuote, getPickupShops, type DeliveryQuote, type PickupShop } from '@/features/livreur/customer';
 import { errorMessage } from '@/features/livreur/api';
+import { delayChoices } from '@/features/livreur/delivery-date';
 import { ordersApi } from '@/features/orders/api';
 
 /** choix → (carte → trajet) pour une livraison, ou choix → retrait. Le paiement se fait depuis « trajet » ou « retrait ». */
@@ -44,6 +45,8 @@ export default function CheckoutScreen() {
   const [error, setError] = useState('');
   const [step, setStep] = useState<Step>('choix');
   const mode = step === 'carte' || step === 'trajet' ? 'livraison' : 'retrait';
+  /** Dans combien de jours au plus tard ; rien n'est choisi d'avance, le client doit répondre. */
+  const [delay, setDelay] = useState<number | null>(null);
   const [placeName, setPlaceName] = useState('');
   const [shops, setShops] = useState<PickupShop[]>([]);
   /** Commande payée à récupérer : boutiques à montrer sur la carte. */
@@ -165,6 +168,10 @@ export default function CheckoutScreen() {
       setError(quote.error || 'Place l’épingle sur ton lieu de livraison.');
       return;
     }
+    if (mode === 'livraison' && delay === null) {
+      setError('Choisis pour quand tu veux recevoir ta commande.');
+      return;
+    }
     if (!items.length) {
       setError('Ton panier est vide.');
       return;
@@ -179,7 +186,7 @@ export default function CheckoutScreen() {
         quantites: items.map((item) => item.quantity),
         platform: 'mobile',
         modeLivraison: mode,
-        ...(mode === 'livraison' && point ? { latitude: point.latitude, longitude: point.longitude } : {}),
+        ...(mode === 'livraison' && point ? { latitude: point.latitude, longitude: point.longitude, delaiJours: delay ?? undefined } : {}),
       });
       createdPayment = payment;
       setReference(payment.reference);
@@ -276,6 +283,7 @@ export default function CheckoutScreen() {
 
         {step === 'trajet' && point && quote.data ? (
           <>
+            <DelayPicker value={delay} onChange={(days) => { setDelay(days); setError(''); }} />
             <RouteMap shops={placedShops(quote.data.boutiques)} customer={point} />
             <Card style={styles.route}>
               {quote.data.boutiques.map((shop, index) => <RouteStop key={shop.id} label={index ? 'Puis' : 'Départ'} name={shop.nom} />)}
@@ -316,6 +324,26 @@ export default function CheckoutScreen() {
         {step === 'trajet' || step === 'retrait' ? <Button title={busy ? 'Ouverture de FedaPay…' : `Payer ${formatCurrency(total)}`} onPress={() => void startPayment()} disabled={busy || !items.length} size="lg" fullWidth icon="lock-closed-outline" /> : null}
       </SafeAreaView>
     </SafeAreaView>
+  );
+}
+
+/** Pour quand le client espère sa commande : réponse obligatoire avant de payer. */
+function DelayPicker({ value, onChange }: { value: number | null; onChange: (days: number) => void }) {
+  return (
+    <Card style={styles.card}>
+      <View style={styles.delayHead}><Text style={styles.sectionTitle}>Recevoir au plus tard</Text><Text style={styles.required}>Obligatoire</Text></View>
+      <View accessibilityRole="radiogroup" style={styles.delays}>
+        {delayChoices().map((choice) => {
+          const chosen = choice.days === value;
+          return (
+            <Pressable key={choice.days} accessibilityRole="radio" accessibilityState={{ checked: chosen }} accessibilityLabel={`${choice.label}, ${choice.date}`} onPress={() => onChange(choice.days)} style={[styles.delay, chosen && styles.delayChosen]}>
+              <Text style={styles.sectionTitle}>{choice.label}</Text>
+              <Text style={styles.muted}>{choice.date}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
   );
 }
 
@@ -379,6 +407,11 @@ const styles = StyleSheet.create({
   shopIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.primary[50] },
   directions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, borderRadius: 999, backgroundColor: '#8A1538' },
   directionsText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  delayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  required: { color: Palette.primary[500], fontSize: 13, fontWeight: '700' },
+  delays: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  delay: { flexGrow: 1, flexBasis: '45%', minHeight: 58, justifyContent: 'center', borderWidth: 1.5, borderColor: Palette.border, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  delayChosen: { borderColor: Palette.primary[500], backgroundColor: Palette.primary[50] },
   route: { gap: 0 },
   stop: { flexDirection: 'row', gap: 12 },
   stopRail: { width: 14, alignItems: 'center', paddingTop: 3 },

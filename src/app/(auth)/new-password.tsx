@@ -16,7 +16,7 @@ function PasswordInput({ label, value, onChange, autoFocus }: { label: string; v
     <Text style={styles.label}>{label}</Text>
     <View style={styles.inputWrap}>
       <LockKeyhole size={18} color={colors.muted} />
-      <TextInput style={styles.input} placeholder="••••••••" placeholderTextColor="#A3A3A3" value={value} onChangeText={onChange} secureTextEntry={!visible} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" autoFocus={autoFocus} />
+      <TextInput style={styles.input} placeholder={label.startsWith("Confirmer") ? "Retapez le mot de passe" : "8 caractères minimum"} placeholderTextColor="#A3A3A3" value={value} onChangeText={onChange} secureTextEntry={!visible} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" autoFocus={autoFocus} />
       <Pressable onPress={() => setVisible((current) => !current)} hitSlop={10} accessibilityLabel={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
         {visible ? <EyeOff size={18} color={colors.muted} /> : <Eye size={18} color={colors.muted} />}
       </Pressable>

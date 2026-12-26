@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, BackHandler, Image, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
-import { Bike, CheckCircle2, LogOut, MapPin, Navigation, PackageCheck, Phone, QrCode, Store } from "lucide-react-native";
+import { ArrowLeft, Bike, CheckCircle2, ChevronRight, LogOut, MapPin, Navigation, PackageCheck, Phone, QrCode, ShoppingBag, Store } from "lucide-react-native";
 import { Text } from "@/components/ui/OrionText";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Woven } from "@/components/orion/Motifs";
 import { ui } from "@/constants/scheme";
 import { useAuth } from "@/features/auth/hooks";
+import { useNotifications } from "@/store/notifications-store";
 import { useToast } from "@/store/toast-store";
 import { HandoverModal } from "@/features/livreur/HandoverModal";
-import { NEXT_STEP, courierApi, errorMessage, type Course, type CourierProfile } from "@/features/livreur/api";
+import { useSharePosition, type ShareState } from "@/features/livreur/useSharePosition";
+import { LiveMap } from "@/components/map/LiveMap";
+import { uploadedImageUrl } from "@/features/redesign/mappers";
+import { DeadlineTag } from "@/features/livreur/DeadlineTag";
+import { courierApi, errorMessage, nextStep, type Course, type CourierProfile } from "@/features/livreur/api";
 
 const STATUS: Record<Course["statut"], { label: string; tone: "gold" | "brand" | "blue" | "green" }> = {
   attribuee: { label: "À récupérer", tone: "gold" },
@@ -18,6 +23,10 @@ const STATUS: Record<Course["statut"], { label: string; tone: "gold" | "brand" |
   en_route: { label: "En route", tone: "blue" },
   livree: { label: "Livrée", tone: "green" },
 };
+
+const ORDER: Record<Course["statut"], number> = { en_route: 0, recuperee: 1, attribuee: 2, livree: 3 };
+/** « 2 × Sandales, Sac tissé » */
+const articlesText = ({ commande }: Course) => commande.lignes.map((line) => line.quantite > 1 ? `${line.quantite} × ${line.nom}` : line.nom).join(", ") || "Commande Orion";
 
 const REFRESH_MS = 30_000;
 /** Sur le web, react-native-web colore le bouton actif à part : on le garde blanc comme sur téléphone. */
@@ -53,6 +62,15 @@ export default function CourierHome() {
   const [savingAvailability, setSavingAvailability] = useState(false);
   const known = useRef<Set<number> | null>(null);
   const [handing, setHanding] = useState<Course | null>(null);
+  // Le détail reste dans le même écran : le suivi de position continue quand on passe de la liste au détail.
+  const [openId, setOpenId] = useState<number | null>(null);
+  const scroll = useRef<ScrollView>(null);
+  const openCourse = (id: number | null) => { setOpenId(id); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  useEffect(() => {
+    if (openId === null) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { setOpenId(null); return true; });
+    return () => back.remove();
+  }, [openId]);
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +101,9 @@ export default function CourierHome() {
     const timer = setInterval(() => void load(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [load]));
+  // Une notification vient d'arriver : la course s'affiche sans attendre la prochaine relecture.
+  const latestNotification = useNotifications().items[0]?.id;
+  useEffect(() => { if (latestNotification) void load(); }, [latestNotification, load]);
   useEffect(() => { if (!user) known.current = null; }, [user]);
 
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
@@ -102,17 +123,15 @@ export default function CourierHome() {
   };
 
   const advance = (course: Course) => {
-    const next = NEXT_STEP[course.statut];
+    const next = nextStep(course, courses ?? []);
     if (!next) return;
-    const confirmText = next.statut === "recuperee"
-      ? `Confirmez que vous avez le colis de la commande ${course.commande.reference}.`
-      : `Confirmez que vous partez livrer la commande ${course.commande.reference}.`;
-    confirm(next.label, confirmText, "Confirmer", async () => {
+    confirm(next.label, next.question, "Oui", async () => {
         setBusy(course.id);
         try {
           const updated = await courierApi.advance(course.id, next.statut);
           setCourses((items) => items?.map((item) => item.id === updated.id ? updated : item) ?? items);
-          showToast(next.statut === "recuperee" ? "Colis récupéré. Partez livrer quand vous êtes prêt." : "Bonne route ! Montrez-vous au client à l’arrivée.");
+          showToast(next.statut === "recuperee" ? "Colis récupéré. Livrez-le après la livraison en cours." : "Livraison commencée. Bonne route !");
+          scroll.current?.scrollTo({ y: 0, animated: true });
         } catch (reason) {
           showToast(errorMessage(reason, "Cette étape n’a pas pu être enregistrée."), "error");
           void load();
@@ -122,18 +141,33 @@ export default function CourierHome() {
 
   const delivered = (updated: Course) => {
     setHanding(null);
+    openCourse(null);
     setCourses((items) => items?.map((item) => item.id === updated.id ? updated : item) ?? items);
     showToast(`Commande ${updated.commande.reference} livrée. Bravo !`);
   };
 
   const confirmLogout = () => confirm("Se déconnecter ?", "Vous ne recevrez plus vos courses sur ce téléphone.", "Se déconnecter", () => { void logout(); }, true);
 
-  const active = courses?.filter((course) => course.statut !== "livree") ?? [];
+  const active = (courses?.filter((course) => course.statut !== "livree") ?? []).sort((a, b) => ORDER[a.statut] - ORDER[b.statut]);
+  const opened = openId === null ? null : courses?.find((course) => course.id === openId) ?? null;
+  // Le partage démarre quand le colis est récupéré et s’arrête à la remise.
+  const [shareAttempt, setShareAttempt] = useState(0);
+  const share = useSharePosition(Boolean(user) && active.some((course) => course.statut === "recuperee" || course.statut === "en_route"), shareAttempt);
   const done = courses?.filter((course) => course.statut === "livree") ?? [];
   const name = profile ? `${profile.prenom}`.trim() : user?.prenom ?? "";
 
+  if (openId !== null) return <SafeAreaView style={styles.safe} edges={["top"]}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.content}>
+      <Pressable onPress={() => openCourse(null)} accessibilityRole="button" style={styles.back}><ArrowLeft size={20} color={ui.brand} /><Text style={styles.link}>Mes livraisons</Text></Pressable>
+      {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
+      {opened ? <CourseDetail key={opened.id} course={opened} courses={courses ?? []} busy={busy === opened.id} share={share} banner={<ShareBanner share={share} onRetry={() => setShareAttempt((value) => value + 1)} />} onAdvance={() => advance(opened)} onHandOver={() => setHanding(opened)} />
+        : <View style={styles.empty}><PackageCheck size={26} color={ui.brand} /><Text style={styles.emptyTitle}>Cette livraison n’est plus dans votre liste</Text><Text style={styles.emptyText}>Votre gestionnaire l’a peut-être confiée à quelqu’un d’autre.</Text></View>}
+    </ScrollView>
+    <HandoverModal course={handing} onClose={() => setHanding(null)} onDelivered={delivered} />
+  </SafeAreaView>;
+
   return <SafeAreaView style={styles.safe} edges={["top"]}>
-    <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={ui.brand} colors={[ui.brand]} />}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={ui.brand} colors={[ui.brand]} />}>
       <Woven style={styles.hero}>
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}><Bike size={22} color={ui.onGold} /></View>
@@ -157,15 +191,16 @@ export default function CourierHome() {
       {!courses && !error ? <ActivityIndicator color={ui.brand} style={styles.loader} /> : null}
 
       {courses ? <>
-        <Text style={styles.section}>Mes courses {active.length ? `(${active.length})` : ""}</Text>
-        {active.length ? active.map((course) => <CourseCard key={course.id} course={course} busy={busy === course.id} onAdvance={() => advance(course)} onHandOver={() => setHanding(course)} />)
-          : <View style={styles.empty}><PackageCheck size={26} color={ui.brand} /><Text style={styles.emptyTitle}>Aucune course pour l’instant</Text><Text style={styles.emptyText}>Restez disponible : dès que votre gestionnaire vous attribue une commande, elle apparaît ici. Tirez vers le bas pour actualiser.</Text></View>}
+        <ShareBanner share={share} onRetry={() => setShareAttempt((value) => value + 1)} />
+        <Text style={styles.section}>Mes livraisons {active.length ? `(${active.length})` : ""}</Text>
+        {active.length ? active.map((course) => <CourseRow key={course.id} course={course} onOpen={() => openCourse(course.id)} />)
+          : <View style={styles.empty}><PackageCheck size={26} color={ui.brand} /><Text style={styles.emptyTitle}>Aucune livraison pour l’instant</Text><Text style={styles.emptyText}>Restez disponible : dès que votre gestionnaire vous confie une commande, elle apparaît ici. Tirez vers le bas pour actualiser.</Text></View>}
 
         {done.length ? <>
           <Text style={styles.section}>Livrées récemment</Text>
           {done.slice(0, 10).map((course) => <View key={course.id} style={styles.doneRow}>
             <CheckCircle2 size={18} color="#1F7041" />
-            <View style={styles.flex}><Text style={styles.doneRef}>{course.commande.reference}</Text><Text style={styles.doneMeta}>{course.client.nom || "Client"} · {time(course.dates.livree)}</Text></View>
+            <View style={styles.flex}><Text style={styles.doneRef}>{course.client.nom || "Client"}</Text><Text style={styles.doneMeta}>{articlesText(course)} · {time(course.dates.livree)}</Text></View>
           </View>)}
         </> : null}
       </> : null}
@@ -174,46 +209,103 @@ export default function CourierHome() {
   </SafeAreaView>;
 }
 
-function CourseCard({ course, busy, onAdvance, onHandOver }: { course: Course; busy: boolean; onAdvance: () => void; onHandOver: () => void }) {
-  const status = STATUS[course.statut];
-  const next = NEXT_STEP[course.statut];
-  const pickupFirst = course.statut === "attribuee";
-  return <View style={styles.card}>
-    <View style={styles.cardHead}>
-      <View style={styles.flex}><Text style={styles.cardRef}>{course.commande.reference}</Text><Text style={styles.cardMeta}>{course.commande.articles.join(", ") || "Commande Orion"}</Text></View>
-      <View style={[styles.badge, styles[`badge_${status.tone}`]]}><Text style={[styles.badgeText, styles[`badgeText_${status.tone}`]]}>{status.label}</Text></View>
-    </View>
-
-    <View style={[styles.stop, pickupFirst && styles.stopCurrent]}>
-      <View style={styles.stopIcon}><Store size={16} color={ui.brand} /></View>
-      <View style={styles.flex}>
-        <Text style={styles.stopLabel}>1. Récupérer chez</Text>
-        {course.boutiques.length ? course.boutiques.map((shop) => <View key={shop.id} style={styles.stopLine}>
-          <Text style={styles.stopName}>{shop.nom}</Text>
-          {shop.adresse ? <Text style={styles.stopText}>{shop.adresse}</Text> : null}
-          {isLink(shop.localisation) ? <Pressable onPress={() => open(shop.localisation!)} accessibilityRole="link" style={styles.linkRow}><Navigation size={14} color={ui.brand} /><Text style={styles.link}>Itinéraire vers la boutique</Text></Pressable> : null}
-        </View>) : <Text style={styles.stopText}>Boutique non renseignée, appelez votre gestionnaire.</Text>}
-      </View>
-    </View>
-
-    <View style={[styles.stop, !pickupFirst && styles.stopCurrent]}>
-      <View style={styles.stopIcon}><MapPin size={16} color={ui.brand} /></View>
-      <View style={styles.flex}>
-        <Text style={styles.stopLabel}>2. Livrer à</Text>
-        <Text style={styles.stopName}>{course.client.nom || "Client"}</Text>
-        {isLink(course.adresse) ? <Pressable onPress={() => open(course.adresse!)} accessibilityRole="link" style={styles.linkRow}><Navigation size={14} color={ui.brand} /><Text style={styles.link}>Itinéraire vers le client</Text></Pressable> : course.adresse ? <Text style={styles.stopText}>{course.adresse}</Text> : null}
-        {course.client.telephone ? <Pressable onPress={() => open(`tel:${course.client.telephone!.replace(/\s/g, "")}`)} accessibilityRole="button" style={styles.linkRow}><Phone size={14} color={ui.brand} /><Text style={styles.link}>Appeler {course.client.telephone}</Text></Pressable> : null}
-      </View>
-    </View>
-
-    {next ? <Pressable onPress={onAdvance} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.actionPressed, busy && styles.actionBusy]}>
-      {busy ? <ActivityIndicator color={ui.onBrand} /> : <Text style={styles.actionText}>{next.label}</Text>}
-    </Pressable> : <Pressable onPress={onHandOver} accessibilityRole="button" style={({ pressed }) => [styles.handover, pressed && styles.actionPressed]}>
-      <QrCode size={20} color={ui.onGold} /><Text style={styles.handoverText}>Scanner le code du client</Text>
-    </Pressable>}
-    {course.statut === "recuperee" ? <Pressable onPress={onHandOver} accessibilityRole="button" style={styles.linkRow}><QrCode size={14} color={ui.brand} /><Text style={styles.link}>Déjà chez le client ? Scanner son code</Text></Pressable> : null}
-    {course.dates.attribuee ? <Text style={styles.footnote}>Attribuée le {time(course.dates.attribuee)}{course.frais ? ` · Frais ${money(course.frais)}` : ""}</Text> : null}
+/** Dit clairement au livreur si le client voit sa position, et ce qu'il doit faire sinon. */
+function ShareBanner({ share, onRetry }: { share: ShareState; onRetry: () => void }) {
+  if (share.status === "off") return null;
+  if (share.status === "refused") return <View style={styles.errorBox}>
+    <Text style={styles.errorText}>Le client ne voit pas votre position. Activez la localisation du téléphone et autorisez Orion à l’utiliser.</Text>
+    <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={8}><Text style={styles.retry}>Réessayer</Text></Pressable>
+    {Platform.OS !== "web" ? <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" hitSlop={8}><Text style={styles.retry}>Ouvrir les réglages</Text></Pressable> : null}
   </View>;
+  const live = share.status === "live";
+  return <View style={[styles.share, live && styles.shareLive]}>
+    <View style={[styles.shareDot, live && styles.shareDotLive]} />
+    <View style={styles.flex}>
+      <Text style={styles.shareTitle}>{live ? "Suivi en cours" : share.status === "starting" ? "Démarrage du suivi…" : "Suivi interrompu, nouvel essai…"}</Text>
+      <Text style={styles.shareText}>{share.status === "offline" ? "Vérifiez votre connexion et la localisation du téléphone." : "Gardez cette page ouverte : le client et votre gestionnaire voient votre position jusqu’à la remise du colis."}</Text>
+    </View>
+  </View>;
+}
+
+function Badge({ course }: { course: Course }) {
+  const status = STATUS[course.statut];
+  return <View style={[styles.badge, styles[`badge_${status.tone}`]]}><Text style={[styles.badgeText, styles[`badgeText_${status.tone}`]]}>{status.label}</Text></View>;
+}
+
+function Thumb({ image }: { image?: string | null }) {
+  return <View style={styles.thumb}>{image ? <Image source={{ uri: uploadedImageUrl(image) }} style={styles.thumbImage} /> : <ShoppingBag size={20} color={ui.brand} />}</View>;
+}
+
+/** Une livraison confiée, dans la liste : à qui, quoi, et où en est-on. */
+function CourseRow({ course, onOpen }: { course: Course; onOpen: () => void }) {
+  const shops = course.boutiques.map((shop) => shop.nom).join(", ");
+  return <Pressable onPress={onOpen} accessibilityRole="button" style={({ pressed }) => [styles.row, course.statut === "en_route" && styles.rowCurrent, pressed && styles.rowPressed]}>
+    <Thumb image={course.commande.lignes.find((line) => line.image)?.image} />
+    <View style={styles.rowMain}>
+      <Text style={styles.rowName}>{course.client.nom || "Client"}</Text>
+      <Text style={styles.rowItems}>{articlesText(course)}</Text>
+      <Text style={styles.cardMeta}>{course.statut === "attribuee" ? `À récupérer chez ${shops || "la boutique"}` : course.statut === "en_route" ? "Livraison en cours" : "Colis en main, à livrer ensuite"}</Text>
+      <View style={styles.rowBadge}><Badge course={course} /><DeadlineTag delivery={course} /></View>
+    </View>
+    <ChevronRight size={20} color={ui.muted} />
+  </Pressable>;
+}
+
+/** Le détail suit le travail : d'abord où récupérer le colis, puis la carte en direct jusqu'au client. */
+function CourseDetail({ course, courses, busy, share, banner, onAdvance, onHandOver }: { course: Course; courses: Course[]; busy: boolean; share: ShareState; banner: ReactNode; onAdvance: () => void; onHandOver: () => void }) {
+  const { height } = useWindowDimensions();
+  const mapHeight = Math.max(300, Math.min(540, Math.round(height * 0.5)));
+  const next = nextStep(course, courses);
+  const pickup = course.statut === "attribuee";
+  const delivered = course.statut === "livree";
+  const guided = share.livraisonId === course.id;
+  const shopPoints = course.boutiques.flatMap((shop) => shop.point ? [shop.point] : []);
+
+  const shops = <View key="shops" style={styles.card}>
+    <View style={styles.blockHead}><Store size={17} color={ui.brand} /><Text style={styles.blockTitle}>Récupérer chez</Text></View>
+    {course.boutiques.length ? course.boutiques.map((shop) => <View key={shop.id}>
+      <Text style={styles.placeName}>{shop.nom}</Text>
+      {shop.adresse ? <Text style={styles.stopText}>{shop.adresse}</Text> : null}
+      {pickup && isLink(shop.localisation) ? <Pressable onPress={() => open(shop.localisation!)} accessibilityRole="link" style={styles.linkRow}><Navigation size={16} color={ui.brand} /><Text style={styles.link}>Itinéraire vers la boutique</Text></Pressable> : null}
+    </View>) : <Text style={styles.stopText}>Boutique non renseignée, appelez votre gestionnaire.</Text>}
+  </View>;
+  const customer = <View key="customer" style={styles.card}>
+    <View style={styles.blockHead}><MapPin size={17} color={ui.brand} /><Text style={styles.blockTitle}>Livrer à</Text></View>
+    <Text style={styles.placeName}>{course.client.nom || "Client"}</Text>
+    {course.adresse && !isLink(course.adresse) ? <Text style={styles.stopText}>{course.adresse}</Text> : null}
+    {!delivered && course.client.telephone ? <Pressable onPress={() => open(`tel:${course.client.telephone!.replace(/\s/g, "")}`)} accessibilityRole="button" style={styles.linkRow}><Phone size={16} color={ui.brand} /><Text style={styles.link}>Appeler {course.client.telephone}</Text></Pressable> : null}
+    {!delivered && isLink(course.adresse) ? <Pressable onPress={() => open(course.adresse!)} accessibilityRole="link" style={styles.linkRow}><Navigation size={16} color={ui.brand} /><Text style={styles.link}>Itinéraire vers le client</Text></Pressable> : null}
+  </View>;
+
+  return <>
+    <View style={styles.cardHead}>
+      <View style={styles.flex}><Text style={styles.detailTitle}>{pickup ? "Allez récupérer le colis" : delivered ? "Livraison terminée" : course.statut === "en_route" ? `En route vers ${course.client.nom || "le client"}` : "Colis en main"}</Text><Text style={styles.cardMeta}>{course.commande.reference}</Text></View>
+      <Badge course={course} />
+    </View>
+    <DeadlineTag delivery={course} />
+    {pickup && shopPoints.length ? <LiveMap key="retrait" destination={null} pins={shopPoints} position={null} height={mapHeight} /> : null}
+    {!pickup && !delivered ? <>
+      {guided && share.arrivee ? <Text style={styles.arrival}>{share.arrivee.distanceKm.toLocaleString("fr-FR")} km · environ {share.arrivee.minutes} min</Text> : null}
+      {course.point || share.position ? <LiveMap key="livraison" destination={course.point} position={share.position} trajet={guided ? share.trajet : null} ancien={share.status !== "live"} height={mapHeight} /> : null}
+      {banner}
+    </> : null}
+
+    {delivered ? null : <>
+      {next ? <Pressable onPress={onAdvance} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.actionPressed, busy && styles.actionBusy]}>
+        {busy ? <ActivityIndicator color={ui.onBrand} /> : <Text style={styles.actionText}>{next.label}</Text>}
+      </Pressable> : <Pressable onPress={onHandOver} accessibilityRole="button" style={({ pressed }) => [styles.handover, pressed && styles.actionPressed]}>
+        <QrCode size={20} color={ui.onGold} /><Text style={styles.handoverText}>Remettre le colis</Text>
+      </Pressable>}
+      {next && !pickup ? <Pressable onPress={onHandOver} accessibilityRole="button" style={styles.linkRow}><QrCode size={16} color={ui.brand} /><Text style={styles.link}>Déjà chez le client ? Remettre le colis</Text></Pressable> : null}
+    </>}
+
+    {pickup ? [shops, customer] : [customer, shops]}
+    <View style={styles.card}>
+      <View style={styles.blockHead}><ShoppingBag size={17} color={ui.brand} /><Text style={styles.blockTitle}>Articles</Text></View>
+      {course.commande.lignes.map((line, index) => <View key={`${line.nom}-${index}`} style={styles.line}><Thumb image={line.image} /><Text style={styles.lineName}>{line.nom}</Text><Text style={styles.rowItems}>× {line.quantite}</Text></View>)}
+    </View>
+    {course.dates.attribuee ? <Text style={styles.footnote}>Confiée le {time(course.dates.attribuee)}{course.frais ? ` · Frais de livraison ${money(course.frais)}` : ""}</Text> : null}
+  </>;
 }
 
 const styles = StyleSheet.create({
@@ -234,12 +326,18 @@ const styles = StyleSheet.create({
   errorBox: { borderRadius: 14, backgroundColor: ui.brandSoft, padding: 14, gap: 6 },
   errorText: { color: ui.ink, fontSize: 14 },
   retry: { color: ui.brand, fontSize: 14, fontWeight: "800" },
+  share: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 14, backgroundColor: ui.goldSoft, padding: 14 },
+  shareLive: { backgroundColor: "#E2F3E8" },
+  shareDot: { width: 10, height: 10, borderRadius: 5, marginTop: 5, backgroundColor: ui.gold },
+  shareDotLive: { backgroundColor: "#1F9D55" },
+  shareTitle: { color: "#1E1418", fontSize: 15, fontWeight: "800" },
+  shareText: { color: "#4A3F43", fontSize: 13, lineHeight: 18, marginTop: 2 },
+  arrival: { color: ui.brand, fontSize: 20, fontWeight: "800" },
   empty: { alignItems: "center", gap: 8, borderRadius: 18, borderWidth: 1, borderColor: ui.line, borderStyle: "dashed", backgroundColor: ui.surface, padding: 22 },
   emptyTitle: { color: ui.ink, fontSize: 16, fontWeight: "800" },
   emptyText: { color: ui.muted, fontSize: 13.5, lineHeight: 19, textAlign: "center" },
   card: { borderRadius: 20, borderWidth: 1, borderColor: ui.line, backgroundColor: ui.surface, padding: 14, gap: 10 },
   cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  cardRef: { color: ui.ink, fontSize: 17, fontWeight: "800" },
   cardMeta: { color: ui.muted, fontSize: 13, marginTop: 2 },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   badge_gold: { backgroundColor: ui.goldSoft },
@@ -251,14 +349,24 @@ const styles = StyleSheet.create({
   badgeText_brand: { color: ui.brand },
   badgeText_blue: { color: "#2B4F9A" },
   badgeText_green: { color: "#1F7041" },
-  stop: { flexDirection: "row", gap: 10, borderRadius: 14, backgroundColor: ui.canvas, padding: 12, opacity: 0.72 },
-  stopCurrent: { opacity: 1, borderWidth: 1, borderColor: ui.brand },
-  stopIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: ui.brandSoft, alignItems: "center", justifyContent: "center" },
-  stopLabel: { color: ui.brand, fontSize: 12, fontWeight: "800" },
-  stopLine: { marginTop: 4 },
-  stopName: { color: ui.ink, fontSize: 15, fontWeight: "700", marginTop: 2 },
+  back: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, alignSelf: "flex-start" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 20, borderWidth: 1, borderColor: ui.line, backgroundColor: ui.surface, padding: 14 },
+  rowCurrent: { borderColor: ui.brand },
+  rowPressed: { backgroundColor: ui.brandSoft },
+  rowMain: { flex: 1, minWidth: 0, gap: 2 },
+  rowName: { color: ui.ink, fontSize: 17, fontWeight: "800" },
+  rowItems: { color: ui.ink, fontSize: 14.5 },
+  rowBadge: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6 },
+  thumb: { width: 54, height: 54, borderRadius: 13, overflow: "hidden", backgroundColor: ui.brandSoft, alignItems: "center", justifyContent: "center" },
+  thumbImage: { width: "100%", height: "100%" },
+  detailTitle: { color: ui.ink, fontSize: 22, lineHeight: 27, fontWeight: "800" },
+  blockHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  blockTitle: { color: ui.brand, fontSize: 14, fontWeight: "800" },
+  placeName: { color: ui.ink, fontSize: 17, fontWeight: "700" },
+  line: { flexDirection: "row", alignItems: "center", gap: 12 },
+  lineName: { flex: 1, minWidth: 0, color: ui.ink, fontSize: 15, fontWeight: "700" },
   stopText: { color: ui.muted, fontSize: 13, marginTop: 2 },
-  linkRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6 },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   link: { color: ui.brand, fontSize: 14, fontWeight: "700" },
   action: { minHeight: 54, borderRadius: 16, backgroundColor: ui.brand, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   actionPressed: { transform: [{ scale: 0.98 }], backgroundColor: ui.brandDark },

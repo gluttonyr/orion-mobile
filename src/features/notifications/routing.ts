@@ -2,7 +2,7 @@ import type { DashboardScreen } from '@/components/dashboard/shared';
 
 /** Types de notification rattachés à chaque entrée du menu. Sans entrée ici, pas de chiffre : on n'en invente jamais. */
 const CLIENT: Partial<Record<DashboardScreen, string[]>> = {
-  orders: ['order_paid', 'order_refunded', 'handover_confirmed', 'delivery_on_way', 'delivery_done'],
+  orders: ['order_paid', 'order_refunded', 'handover_confirmed', 'delivery_picked_up', 'delivery_on_way', 'delivery_done'],
   applications: ['mission_application_accepted', 'mission_application_refused'],
   messages: ['message_new'],
 };
