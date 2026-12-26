@@ -38,3 +38,15 @@ export function notificationTarget(type: string, role: string | undefined): Dash
   if (role === 'COMMERCANT' && !type.startsWith('delivery_') && type !== 'order_paid') return 'orders';
   return 'purchases';
 }
+
+const FOLLOW_TYPES = ['delivery_picked_up', 'delivery_on_way'];
+type Notice = { id: number; type: string; referenceId: number | null };
+
+/**
+ * Vrai si cette notification annonce une livraison que l'acheteur peut suivre sur la carte.
+ * Seule la plus récente d'une livraison porte le bouton : une fois « Commande livrée » arrivée, il disparaît.
+ */
+export function canFollowFrom(item: Notice, items: Notice[], role: string | undefined): boolean {
+  if ((role !== 'UTILISATEUR' && role !== 'COMMERCANT') || !item.referenceId || !FOLLOW_TYPES.includes(item.type)) return false;
+  return !items.some((other) => other.id > item.id && other.referenceId === item.referenceId && (FOLLOW_TYPES.includes(other.type) || other.type === 'delivery_done'));
+}

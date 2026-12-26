@@ -8,9 +8,10 @@ export function useOpenNotification() {
   const { user } = useAuth();
   const router = useRouter();
   const role = user?.role;
-  return useCallback((type: string) => {
+  return useCallback((type: string, referenceId?: number | null) => {
     const target = notificationTarget(type, role);
-    if (target === 'purchases') router.push('/(client)/orders' as any);
+    // Pour une livraison, la commande concernée s'ouvre directement avec sa carte.
+    if (target === 'purchases') router.push({ pathname: '/(client)/orders', params: type.startsWith('delivery_') && referenceId ? { livraison: String(referenceId) } : {} } as any);
     else if (target) router.dismissTo({ pathname: '/', params: { open: target } } as any);
   }, [role, router]);
 }

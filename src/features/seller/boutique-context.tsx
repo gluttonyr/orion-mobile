@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Boutique } from "@/model/model";
+import { useAuth } from "@/features/auth/hooks";
 import { boutiqueService } from "@/service/boutique.service";
 import { API_BASE_URL } from "@/service/api.config";
 
@@ -31,12 +32,15 @@ function toStore(b: Boutique): Boutique {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const isSeller = useAuth().user?.role === "COMMERCANT";
   const [stores, setStores] = useState<Boutique[]>([]);
   const [activeStore, setActiveStoreState] = useState<Boutique | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const refreshStores = useCallback(async () => {
+    // Réservé aux commerçants : pour un client, le serveur refuse et l'application fermerait sa session.
+    if (!isSeller) { setStores([]); setActiveStoreState(null); setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
@@ -55,7 +59,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isSeller]);
 
   useEffect(() => { refreshStores(); }, [refreshStores]);
 

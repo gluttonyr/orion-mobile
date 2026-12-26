@@ -20,6 +20,7 @@ import { useStore } from '@/features/seller/boutique-context';
 import { useState, useEffect } from 'react';
 import { useThemeMode } from '@/store/theme-mode';
 import { ui } from '@/constants/scheme';
+import { MyOngoingDeliveries } from '@/components/dashboard/screens/client';
 import { Woven } from '@/components/orion/Motifs';
 import { Text } from '@/components/ui/OrionText';
 
@@ -50,6 +51,7 @@ export function DashboardHome({ onNavigate }: { onNavigate: (s: DashboardScreen)
         </Pressable>
       </View>
 
+      <MyOngoingDeliveries />
       <View style={styles.kpiGrid}>
         {[
           { label: 'Boutiques', value: String(stores.length) },

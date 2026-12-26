@@ -1,6 +1,8 @@
-import { BriefcaseBusiness, CheckCircle2, ChevronRight, Clock3, MapPin, MessageCircle, Navigation, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-react-native';
+import { BriefcaseBusiness, CheckCircle2, ChevronRight, Clock3, MapPin, MessageCircle, Navigation, ShoppingBag, TrendingUp, Truck, Wallet, XCircle } from 'lucide-react-native';
 import { ActivityIndicator, Image, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useNotifications } from '@/store/notifications-store';
 import { buildClientDashboardStats } from '@/features/orders/client-stats';
 import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
@@ -33,6 +35,7 @@ export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: Dashb
       <Text style={styles.heroCopy}>Retrouvez vos achats, vos candidatures et vos conversations au même endroit.</Text>
       <View style={styles.heroOrnament}><View /></View>
     </Woven>
+    <OngoingDeliveries orders={orders} />
     <View style={styles.metrics}>
       <View style={styles.metricCard}><View style={styles.metricIcon}><Wallet size={19} color={colors.burgundy} /></View><Text style={styles.metricLabel}>Total dépensé</Text><Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>{loading ? '…' : formatFcfa(stats.totalSpent)}</Text><Text style={styles.metricHint}>Achats payés sur Orion</Text></View>
       <Pressable style={styles.metricCard} onPress={() => onNavigate('orders')}><View style={styles.metricIcon}><ShoppingBag size={19} color={colors.burgundy} /></View><Text style={styles.metricLabel}>Commandes payées</Text><Text style={styles.metricValue}>{loading ? '…' : stats.paidOrders}</Text><Text style={styles.metricLink}>Retrouver mes achats <ChevronRight size={13} /></Text></Pressable>
@@ -78,12 +81,45 @@ export function ClientDashboardHome({ onNavigate }: { onNavigate: (screen: Dashb
   </View>;
 }
 
-export function ClientOrdersScreen() {
-  const { orders, loading, error, refresh: refreshOrders } = useMyOrders();
+/** Raccourci de l'accueil (client, ou commerçant pour ses propres achats) : chaque livraison commencée, avec la carte à un geste. */
+export function OngoingDeliveries({ orders }: { orders: ReturnType<typeof useMyOrders>['orders'] }) {
+  const router = useRouter();
+  const { deliveries, refresh } = useMyDeliveries();
+  const { items } = useNotifications();
+  const newest = items[0]?.id;
+  // Une étape vient d'être annoncée : la carte change en même temps que la cloche.
+  useEffect(() => { if (newest) refresh(); }, [newest, refresh]);
+  const orderOf = (delivery: CustomerDelivery) => orders.find((order) => Number(order.id) === delivery.venteId);
+  const started = deliveries.filter((delivery) => (delivery.statut === 'recuperee' || delivery.statut === 'en_route') && orderOf(delivery)?.statut !== 'remboursee');
+  return <>{started.map((delivery) => <View key={delivery.id} style={styles.ongoing}>
+    <View style={styles.ongoingHead}>
+      <View style={styles.ongoingIcon}><Truck size={24} color="#2B1400" /></View>
+      <View style={styles.flex}>
+        <Text style={styles.ongoingTitle}>{delivery.statut === 'en_route' ? 'Votre commande est en route' : 'Le livreur a votre colis'}</Text>
+        <Text style={styles.ongoingCopy}>{orderOf(delivery)?.produits?.map((product) => product.nom).join(', ') || `Commande ${delivery.reference}`}{delivery.livreur ? `, avec ${delivery.livreur.nom}` : ''}</Text>
+      </View>
+    </View>
+    {delivery.livraisonSouhaitee ? <DeadlineTag delivery={delivery} /> : null}
+    <Pressable onPress={() => router.push({ pathname: '/(client)/orders', params: { livraison: String(delivery.id) } } as any)} accessibilityRole="button" style={styles.ongoingButton}><Navigation size={18} color="#8A1538" /><Text style={styles.ongoingButtonText}>Suivre la livraison</Text></Pressable>
+  </View>)}</>;
+}
+
+/** Même raccourci là où les achats ne sont pas déjà chargés. */
+export function MyOngoingDeliveries() {
+  const { orders } = useMyOrders();
+  return <OngoingDeliveries orders={orders} />;
+}
+
+/** « livraisonId » : n'afficher que la commande de cette livraison, ouverte depuis une notification ou l'accueil. */
+export function ClientOrdersScreen({ livraisonId, onShowAll }: { livraisonId?: number; onShowAll?: () => void } = {}) {
+  const { orders: allOrders, loading, error, refresh: refreshOrders } = useMyOrders();
   const { deliveries, refresh: refreshDeliveries } = useMyDeliveries();
+  const saleId = livraisonId ? deliveries.find((delivery) => delivery.id === livraisonId)?.venteId : undefined;
+  const focused = saleId ? allOrders.filter((order) => Number(order.id) === saleId) : [];
+  const orders = focused.length ? focused : allOrders;
   const refresh = () => { refreshOrders(); refreshDeliveries(); };
   return <View style={styles.container}>
-    <View style={styles.pageHeading}><Text style={styles.sectionTitle}>Mes commandes</Text><Text style={styles.pageCopy}>Les achats liés à votre compte Orion.</Text></View>
+    <View style={styles.pageHeading}>{focused.length ? <><Text style={styles.sectionTitle}>Votre livraison</Text><Pressable onPress={onShowAll} accessibilityRole="button" style={styles.showAll}><Text style={styles.link}>Voir toutes mes commandes</Text></Pressable></> : <><Text style={styles.sectionTitle}>Mes commandes</Text><Text style={styles.pageCopy}>Les achats liés à votre compte Orion.</Text></>}</View>
     {loading ? <ActivityIndicator color={colors.burgundy} style={{ marginVertical: 24 }} /> : error ? <Text style={styles.error}>{error}</Text> : orders.length === 0 ? <Text style={styles.empty}>Aucune commande pour le moment. Vos achats confirmés apparaîtront ici.</Text> : orders.map((order, index) => <View key={order.id ?? index} style={styles.orderCard}>
       <View style={styles.orderHeader}><View style={styles.orderIcon}><ShoppingBag size={18} color={colors.burgundy} /></View><View style={styles.flex}><Text style={styles.rowTitle}>{order.reference || `Commande #${order.id ?? index + 1}`}</Text><Text style={styles.rowMeta}>{order.date_achat ? new Date(order.date_achat).toLocaleDateString('fr-FR') : 'Date non renseignée'}</Text></View><Text style={styles.orderTotal}>{formatFcfa(Number(order.prix_total ?? 0))}</Text></View>
       <View style={styles.orderProducts}>{(order.produits ?? []).map((product) => <Text key={product.id} style={styles.rowMeta}>• {product.nom}</Text>)}</View>
@@ -212,6 +248,14 @@ function ApplicationStatus({ value }: { value: string }) {
 }
 
 const styles = StyleSheet.create({
+  ongoing: { gap: 14, borderRadius: 20, backgroundColor: '#8A1538', padding: 18 },
+  ongoingHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  ongoingIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#E9A93A', alignItems: 'center', justifyContent: 'center' },
+  ongoingTitle: { color: '#FFFFFF', fontSize: 18, lineHeight: 23, fontWeight: '800' },
+  ongoingCopy: { color: '#FBE9EE', fontSize: 14, lineHeight: 20 },
+  ongoingButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, borderRadius: 999, backgroundColor: '#FFFFFF' },
+  ongoingButtonText: { color: '#8A1538', fontSize: 15.5, fontWeight: '800' },
+  showAll: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   container: { gap: spacing.md, paddingBottom: spacing.xl },
   hero: { minHeight: 170, overflow: 'hidden', borderRadius: radius.lg, padding: 18, justifyContent: 'center' },
   eyebrow: { color: '#E8A93A', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
